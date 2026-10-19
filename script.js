@@ -217,7 +217,7 @@ function iniciarAnimaciones() {
     var elementos = document.querySelectorAll(
         '.seccion-header, .servicio-card, .producto-item, .porque-item, ' +
         '.miembro-card, .nosotros-inner, .agendar-contenido, ' +
-        '.producto-proximo, .confianza'
+        '.producto-proximo'
     );
 
     elementos.forEach(function(el) {
@@ -273,7 +273,7 @@ function enviarWhatsApp() {
     msg += '. Mi nombre es ' + nombre.trim();
     if (empresa.trim()) msg += ', de ' + empresa.trim();
     msg += '.';
-    window.open('https://wa.me/51929201444?text=' + encodeURIComponent(msg), '_blank');
+    window.open('https://wa.me/51946200785?text=' + encodeURIComponent(msg), '_blank');
 }
 
 /* --- Cursor personalizado --- */
@@ -321,76 +321,43 @@ function iniciarCursor() {
     });
 }
 
-/* --- Slider de reseñas --- */
-function iniciarSlider() {
-    var track  = document.getElementById('sliderTrack');
-    var prev   = document.getElementById('sliderPrev');
-    var next   = document.getElementById('sliderNext');
-    var dots   = document.querySelectorAll('.slider__dot');
-    if (!track) return;
+/* --- Chat del asistente de IA (botón flotante + recuadro) --- */
 
-    var total    = track.children.length;
-    var actual   = 0;
-    var intervalo = null;
+/* ### PENDIENTE: pegar link del bot t.me/... ###
+   Ejemplo: var TELEGRAM_BOT_URL = 'https://t.me/NexvoraBot';
+   Mientras siga pendiente, el botón del recuadro abre WhatsApp. */
+var TELEGRAM_BOT_URL = '### PENDIENTE: pegar link del bot t.me/... ###';
 
-    function ir(n) {
-        actual = (n + total) % total;
-        track.style.transform = 'translateX(-' + (actual * 100) + '%)';
-        dots.forEach(function(d, i) {
-            d.classList.toggle('slider__dot--active', i === actual);
-        });
+/* ### FUTURO: aquí irá el chat embebido conectado al servidor ###
+   Cuando el servidor del bot esté listo, en vez de enlazar a Telegram,
+   esta función enviará los mensajes del usuario al servidor (fetch/WebSocket)
+   y mostrará las respuestas dentro del recuadro #chatPanel. */
+function iniciarChat() {
+    var widget   = document.getElementById('chatWidget');
+    var burbuja  = document.getElementById('chatBurbuja');
+    var panel    = document.getElementById('chatPanel');
+    var cerrar   = document.getElementById('chatCerrar');
+    var telegram = document.getElementById('chatTelegram');
+    if (!widget || !burbuja || !panel) return;
+
+    if (telegram) {
+        var listo = /^https:\/\/t\.me\/\S+$/.test(TELEGRAM_BOT_URL);
+        telegram.href = listo
+            ? TELEGRAM_BOT_URL
+            : 'https://wa.me/51946200785?text=' + encodeURIComponent('Hola Nexvora, quiero hablar con su asistente de IA');
     }
 
-    function reiniciarAutoplay() {
-        clearInterval(intervalo);
-        intervalo = setInterval(function() { ir(actual + 1); }, 6000);
+    function abrir(si) {
+        panel.hidden = !si;
+        widget.classList.toggle('abierto', si);
+        burbuja.setAttribute('aria-expanded', si);
     }
 
-    if (prev) prev.addEventListener('click', function() { ir(actual - 1); reiniciarAutoplay(); });
-    if (next) next.addEventListener('click', function() { ir(actual + 1); reiniciarAutoplay(); });
-    dots.forEach(function(d) {
-        d.addEventListener('click', function() {
-            ir(parseInt(d.getAttribute('data-index')));
-            reiniciarAutoplay();
-        });
+    burbuja.addEventListener('click', function() { abrir(panel.hidden); });
+    if (cerrar) cerrar.addEventListener('click', function() { abrir(false); });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') abrir(false);
     });
-
-    /* swipe táctil */
-    var startX = 0;
-    track.addEventListener('touchstart', function(e) { startX = e.touches[0].clientX; }, { passive: true });
-    track.addEventListener('touchend', function(e) {
-        var diff = startX - e.changedTouches[0].clientX;
-        if (Math.abs(diff) > 50) { ir(diff > 0 ? actual + 1 : actual - 1); reiniciarAutoplay(); }
-    }, { passive: true });
-
-    reiniciarAutoplay();
-}
-
-/* --- Contadores animados con data-target --- */
-function iniciarContadoresV2() {
-    var done = false;
-    var els  = document.querySelectorAll('[data-target]');
-    if (!els.length) return;
-
-    var obs = new IntersectionObserver(function(entries) {
-        if (!entries[0].isIntersecting || done) return;
-        done = true;
-        els.forEach(function(el) {
-            var target = parseInt(el.getAttribute('data-target'));
-            var t0 = null;
-            function paso(t) {
-                if (!t0) t0 = t;
-                var p = Math.min((t - t0) / 1400, 1);
-                var e = 1 - Math.pow(1 - p, 3);
-                el.textContent = Math.round(target * e);
-                if (p < 1) requestAnimationFrame(paso);
-            }
-            requestAnimationFrame(paso);
-        });
-    }, { threshold: 0.4 });
-
-    var m = document.querySelector('.hero-metricas');
-    if (m) obs.observe(m);
 }
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -399,6 +366,5 @@ document.addEventListener('DOMContentLoaded', function() {
     iniciarAnimaciones();
     iniciarSmoothScroll();
     iniciarCursor();
-    iniciarSlider();
-    iniciarContadoresV2();
+    iniciarChat();
 });
