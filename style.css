@@ -312,3 +312,370 @@ section[id],div[id]{scroll-margin-top:80px}
     .chat-widget{bottom:20px;right:20px}
     .chat-burbuja{width:56px;height:56px}
 }
+
+/* ============================================================
+   NEXVORA SYSTEMS — PREMIUM TECH VISUAL UPGRADE
+   Capa visual adicional: conserva estructura y selectores.
+   ============================================================ */
+
+:root {
+    --azul-deep: #050B18;
+    --azul-mid: #09172B;
+    --azul-light: #10233F;
+    --cyan: #00D9FF;
+    --cyan-bright: #65E8FF;
+    --cyan-dim: rgba(0, 217, 255, .10);
+    --cyan-border: rgba(0, 217, 255, .24);
+    --blanco: #F7FAFF;
+    --gris-100: #DCE7F5;
+    --gris-400: #9AAEC5;
+    --gris-600: #647B96;
+    --texto: #C8D6E8;
+    --t: all .28s cubic-bezier(.2,.7,.2,1);
+}
+
+/* Base: profundidad y contraste sin perder legibilidad */
+body {
+    background:
+        radial-gradient(ellipse at 12% 4%, rgba(20, 83, 150, .16), transparent 34%),
+        radial-gradient(ellipse at 88% 28%, rgba(0, 217, 255, .055), transparent 30%),
+        var(--azul-deep);
+    color: var(--texto);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+::selection {
+    color: #03101D;
+    background: var(--cyan);
+}
+
+a, button, input, textarea {
+    -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+    outline: 2px solid var(--cyan-bright);
+    outline-offset: 4px;
+}
+
+/* Fondo tecnológico más refinado */
+#canvas-bg { opacity: .24; }
+
+.hero {
+    background:
+        radial-gradient(ellipse at 76% 48%, rgba(0, 153, 255, .11), transparent 34%),
+        linear-gradient(135deg, rgba(8, 24, 46, .30), transparent 58%);
+}
+
+.hero-grid {
+    background-image:
+        linear-gradient(rgba(0, 217, 255, .055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 217, 255, .055) 1px, transparent 1px);
+    mask-image: linear-gradient(to bottom, black 0%, rgba(0,0,0,.55) 65%, transparent 100%);
+}
+
+.hero-orbe {
+    background: radial-gradient(circle, rgba(0, 190, 255, .14) 0%, rgba(37, 99, 235, .055) 35%, transparent 68%);
+    filter: blur(8px);
+}
+
+.hero-badge {
+    background: linear-gradient(110deg, rgba(0,217,255,.12), rgba(37,99,235,.09));
+    border-color: rgba(0,217,255,.30);
+    box-shadow: 0 0 28px rgba(0,217,255,.055), inset 0 1px 0 rgba(255,255,255,.045);
+}
+
+.hero-titulo {
+    letter-spacing: -.045em;
+    text-wrap: balance;
+}
+
+.titulo-acento {
+    color: transparent;
+    background: linear-gradient(100deg, #6CEBFF 0%, #00CFFF 48%, #6C9BFF 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 5px 22px rgba(0,217,255,.13));
+}
+
+.hero-subtitulo { color: #A8BBD1; }
+
+/* Navegación: cristal oscuro, CTA más contundente */
+.navbar.scrolled {
+    background: rgba(5, 11, 24, .84);
+    backdrop-filter: blur(18px) saturate(145%);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    box-shadow: 0 1px 0 rgba(0,217,255,.16), 0 12px 35px rgba(0,0,0,.18);
+}
+
+.nav-link { color: #A5B7CC; }
+.nav-link:hover { color: var(--cyan-bright); }
+
+.nav-cta,
+.btn-primario,
+.btn-cta {
+    background: linear-gradient(115deg, #00D9FF 0%, #36BFFF 55%, #579BFF 100%);
+    color: #04101F;
+    box-shadow: 0 8px 24px rgba(0, 190, 255, .16);
+}
+
+.nav-cta:hover,
+.btn-primario:hover,
+.btn-cta:hover {
+    background: linear-gradient(115deg, #75EDFF, #59C9FF 55%, #83B4FF);
+    box-shadow: 0 12px 30px rgba(0, 190, 255, .25);
+    transform: translateY(-2px);
+}
+
+.btn-ghost {
+    border-color: rgba(148, 184, 220, .28);
+    background: rgba(255,255,255,.025);
+    color: #E3EDF8;
+}
+.btn-ghost:hover {
+    border-color: var(--cyan);
+    background: rgba(0,217,255,.07);
+    color: var(--cyan-bright);
+}
+
+/* Ritmo entre secciones */
+.nosotros,
+.productos,
+.equipo,
+.agendar {
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(28, 83, 145, .09), transparent 48%),
+        var(--azul-deep);
+}
+
+.servicios,
+.porque {
+    background:
+        linear-gradient(180deg, rgba(15, 37, 66, .70), rgba(8, 23, 43, .88));
+}
+
+.seccion-label {
+    color: #36DFFF;
+    letter-spacing: .17em;
+}
+
+.seccion-titulo,
+.cta-titulo {
+    letter-spacing: -.035em;
+    text-wrap: balance;
+}
+
+.seccion-desc { color: #A1B4CA; }
+
+/* Cinta de tecnologías */
+.marquee {
+    background: rgba(10, 27, 49, .82);
+    border-color: rgba(0,217,255,.15);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+.marquee__track span { color: #8DA4BE; }
+
+/* Tarjetas: superficies más ricas y bordes discretos */
+.servicio-card,
+.miembro-card,
+.porque-item,
+.form-card {
+    background: linear-gradient(145deg, rgba(18, 42, 72, .96), rgba(9, 24, 44, .98));
+    border-color: rgba(115, 165, 211, .17);
+    box-shadow: 0 12px 34px rgba(0,0,0,.13), inset 0 1px 0 rgba(255,255,255,.035);
+}
+
+.servicio-card:hover,
+.miembro-card:hover,
+.porque-item:hover {
+    border-color: rgba(0,217,255,.55);
+    box-shadow: 0 18px 42px rgba(0,0,0,.22), 0 0 28px rgba(0,217,255,.075);
+}
+
+.servicio-card--estrella {
+    border-color: rgba(0,217,255,.62);
+    background: linear-gradient(145deg, rgba(17, 54, 83, .98), rgba(9, 25, 46, .98));
+    box-shadow: 0 0 0 1px rgba(0,217,255,.12), 0 18px 44px rgba(0,0,0,.2);
+}
+
+.servicio-card-img { filter: brightness(.72) saturate(.88); }
+.servicio-card:hover .servicio-card-img { filter: brightness(.9) saturate(1.05); }
+
+.servicio-icono,
+.porque-icono {
+    background: linear-gradient(145deg, rgba(0,217,255,.16), rgba(37,99,235,.10));
+    border-color: rgba(0,217,255,.25);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+}
+
+.servicio-numero { color: #7892AF; }
+.servicio-card h3,
+.porque-item h4,
+.miembro-nombre { letter-spacing: -.015em; }
+.servicio-card p,
+.porque-item p,
+.miembro-desc { color: #A5B8CE; }
+
+.servicio-tag,
+.producto-badge,
+.miembro-badge-rol {
+    color: #64E7FF;
+    background: rgba(0,217,255,.085);
+    border-color: rgba(0,217,255,.22);
+}
+
+.producto-badge.nuevo {
+    color: #5EE6B1;
+    background: rgba(35, 196, 135, .09);
+    border-color: rgba(35, 196, 135, .25);
+}
+
+.producto-nombre { letter-spacing: -.035em; }
+.producto-desc { color: #A5B8CE; }
+
+.producto-precios {
+    background: linear-gradient(135deg, rgba(16, 39, 67, .92), rgba(9, 24, 44, .92));
+    border-color: rgba(110, 161, 208, .20);
+}
+.precio-tipo { color: #8EA5BE; }
+.precio-val { color: #F5FAFF; }
+
+.producto-img,
+.nosotros-img-wrap {
+    border-color: rgba(0,217,255,.24);
+    box-shadow: 0 20px 50px rgba(0,0,0,.20);
+}
+
+.nosotros-chip {
+    background: linear-gradient(110deg, #00D9FF, #4CAEFF);
+    box-shadow: 0 10px 28px rgba(0, 180, 255, .20);
+}
+
+/* Equipo */
+.miembro-card.fundador {
+    background: linear-gradient(145deg, rgba(16, 52, 80, .98), rgba(12, 28, 51, .98));
+    border-color: rgba(0,217,255,.42);
+}
+.miembro-card.fundador .miembro-img-wrap {
+    box-shadow: 0 0 0 4px rgba(0,217,255,.07), 0 0 26px rgba(0,217,255,.18);
+}
+.miembro-skills span {
+    color: #AFC2D8;
+    background: rgba(255,255,255,.045);
+    border-color: rgba(160,190,220,.12);
+}
+
+/* Formulario y campos */
+.form-card {
+    border-color: rgba(0,217,255,.22);
+    box-shadow: 0 24px 60px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.045);
+}
+
+.form-opcion,
+.form-input {
+    background: rgba(4, 13, 27, .72);
+    border-color: rgba(132, 169, 207, .22);
+    color: #E4EDF8;
+}
+.form-opcion:hover,
+.form-opcion.activo {
+    border-color: rgba(0,217,255,.7);
+    background: rgba(0,217,255,.09);
+    color: #6CEBFF;
+}
+.form-input:focus {
+    border-color: #24DFFF;
+    box-shadow: 0 0 0 3px rgba(0,217,255,.12), 0 0 22px rgba(0,217,255,.06);
+}
+.form-input::placeholder { color: #7188A3; }
+.form-nota { color: #8197B1; }
+
+.contacto-label { color: #55DFFF; }
+.contacto-texto { color: #A5B8CE; }
+
+/* CTA final */
+.cta {
+    background:
+        radial-gradient(ellipse 70% 75% at 50% 55%, rgba(0, 170, 255, .12), transparent 72%),
+        linear-gradient(180deg, #0A1A30 0%, #050B18 100%);
+}
+.cta::before {
+    background:
+        radial-gradient(ellipse 50% 55% at 50% 50%, rgba(0,217,255,.085), transparent 72%),
+        radial-gradient(ellipse 35% 40% at 80% 20%, rgba(76,110,255,.07), transparent 75%);
+}
+.cta-desc { color: #A8BBD1; }
+
+/* Footer */
+.footer {
+    background: #071326;
+    border-top-color: rgba(0,217,255,.18);
+}
+.footer-marca p { color: #91A6BE; }
+.footer-nav a { color: #91A6BE; }
+.footer-nav a:hover { color: var(--cyan-bright); }
+.red-social {
+    background: rgba(255,255,255,.035);
+    border-color: rgba(132,169,207,.18);
+}
+.red-social:hover {
+    background: rgba(0,217,255,.09);
+    border-color: rgba(0,217,255,.48);
+}
+.footer-copy { border-top-color: rgba(132,169,207,.14); }
+.footer-copy p { color: #7F96B0; }
+
+/* Chat: coherente con el nuevo sistema visual */
+.chat-burbuja,
+.chat-panel-avatar,
+.chat-panel-btn {
+    background: linear-gradient(135deg, #00D9FF, #4BAEFF);
+    color: #04101F;
+}
+.chat-burbuja {
+    box-shadow: 0 8px 28px rgba(0,190,255,.30);
+}
+.chat-burbuja::before { border-color: #28DFFF; }
+.chat-panel {
+    background: linear-gradient(145deg, #102641, #09182C);
+    border-color: rgba(0,217,255,.24);
+}
+.chat-panel-head { background: #0B1C32; }
+.chat-panel-msg {
+    background: rgba(4,13,27,.78);
+    border-color: rgba(132,169,207,.18);
+}
+.chat-panel-sub { color: #A5B8CE; }
+.chat-panel-estado { color: #A5B8CE; }
+
+/* WhatsApp mantiene su verde reconocible */
+.btn-wa,
+.wa-flotante { background: #20C978; }
+.btn-wa:hover { background: #18B96B; }
+
+/* Menú móvil */
+@media(max-width:768px) {
+    .nav-links.abierto {
+        background: rgba(5, 13, 27, .97);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border-bottom-color: rgba(0,217,255,.20);
+    }
+}
+
+/* Respeto a usuarios que prefieren menos movimiento */
+@media(prefers-reduced-motion:reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+    .anim-oculto {
+        opacity: 1;
+        transform: none;
+    }
+}
