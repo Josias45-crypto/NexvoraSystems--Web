@@ -679,3 +679,192 @@ a, button, input, textarea {
         transform: none;
     }
 }
+
+/* =========================================================
+   NEXVORA SYSTEMS — BOTONES LUMINOSOS
+   Paleta: azul noche + cian eléctrico
+   Pegar al FINAL de style.css
+========================================================= */
+
+/* Botón principal */
+.btn-primario,
+.nav-cta,
+.btn-cta,
+.chat-panel-btn {
+    position: relative;
+    isolation: isolate;
+    border: 1px solid #65E8FF;
+    background: linear-gradient(
+        135deg,
+        #00D9FF 0%,
+        #00AFFF 55%,
+        #087BFF 100%
+    );
+    color: #04101E;
+    box-shadow:
+        0 0 8px rgba(0, 217, 255, .45),
+        0 0 20px rgba(0, 174, 255, .22),
+        inset 0 1px 0 rgba(255,255,255,.35);
+    transition:
+        transform .3s ease,
+        box-shadow .3s ease,
+        background .3s ease,
+        border-color .3s ease;
+}
+
+/* Halo exterior */
+.btn-primario::before,
+.nav-cta::before,
+.btn-cta::before,
+.chat-panel-btn::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(
+        135deg,
+        #00D9FF,
+        #176CFF,
+        #00D9FF
+    );
+    filter: blur(10px);
+    opacity: .35;
+    transition: opacity .3s ease, filter .3s ease;
+}
+
+/* Brillo al pasar el cursor */
+.btn-primario:hover,
+.nav-cta:hover,
+.btn-cta:hover,
+.chat-panel-btn:hover {
+    transform: translateY(-3px);
+    border-color: #FFFFFF;
+    box-shadow:
+        0 0 12px rgba(0, 217, 255, .75),
+        0 0 30px rgba(0, 174, 255, .45),
+        0 8px 25px rgba(0, 0, 0, .3);
+}
+
+.btn-primario:hover::before,
+.nav-cta:hover::before,
+.btn-cta:hover::before,
+.chat-panel-btn:hover::before {
+    opacity: .8;
+    filter: blur(14px);
+}
+
+/* Botones secundarios */
+.btn-ghost {
+    position: relative;
+    border: 1px solid rgba(0, 217, 255, .65);
+    background: rgba(0, 217, 255, .045);
+    color: #E8F8FF;
+    box-shadow:
+        0 0 8px rgba(0, 217, 255, .12),
+        inset 0 0 12px rgba(0, 217, 255, .04);
+    transition: all .3s ease;
+}
+
+.btn-ghost:hover {
+    color: #FFFFFF;
+    border-color: #00D9FF;
+    background: rgba(0, 217, 255, .12);
+    transform: translateY(-3px);
+    box-shadow:
+        0 0 10px rgba(0, 217, 255, .5),
+        0 0 24px rgba(0, 174, 255, .25),
+        inset 0 0 15px rgba(0, 217, 255, .08);
+}
+
+/* Opciones del formulario */
+.form-opcion {
+    transition: all .3s ease;
+}
+
+.form-opcion:hover,
+.form-opcion.activo {
+    border-color: #00D9FF;
+    color: #65E8FF;
+    background: rgba(0, 217, 255, .10);
+    box-shadow:
+        0 0 8px rgba(0, 217, 255, .22),
+        inset 0 0 12px rgba(0, 217, 255, .06);
+}
+
+/* Redes sociales */
+.red-social {
+    transition: all .3s ease;
+}
+
+.red-social:hover {
+    border-color: #00D9FF;
+    color: #65E8FF;
+    transform: translateY(-3px);
+    box-shadow: 0 0 15px rgba(0, 217, 255, .3);
+}
+
+/* Chat de IA */
+.chat-burbuja {
+    border: 1px solid #65E8FF;
+    box-shadow:
+        0 0 10px rgba(0, 217, 255, .65),
+        0 0 28px rgba(0, 174, 255, .35);
+    transition: all .3s ease;
+}
+
+.chat-burbuja:hover {
+    transform: scale(1.09);
+    box-shadow:
+        0 0 16px rgba(0, 217, 255, .85),
+        0 0 38px rgba(0, 174, 255, .5);
+}
+
+/* Botón presionado */
+.btn-primario:active,
+.btn-ghost:active,
+.nav-cta:active,
+.btn-cta:active,
+.chat-panel-btn:active {
+    transform: translateY(0) scale(.97);
+}
+
+/* Accesibilidad: navegación con teclado */
+.btn-primario:focus-visible,
+.btn-ghost:focus-visible,
+.nav-cta:focus-visible,
+.btn-cta:focus-visible,
+.chat-panel-btn:focus-visible,
+.form-opcion:focus-visible,
+.red-social:focus-visible {
+    outline: 2px solid #FFFFFF;
+    outline-offset: 4px;
+}
+
+/* WhatsApp conserva su identidad verde */
+.btn-wa,
+.wa-flotante {
+    background-color: #25D366;
+    box-shadow: 0 0 12px rgba(37, 211, 102, .35);
+}
+
+.btn-wa:hover,
+.wa-flotante:hover {
+    box-shadow:
+        0 0 14px rgba(37, 211, 102, .65),
+        0 0 28px rgba(37, 211, 102, .25);
+}
+
+/* Respeta las preferencias de movimiento */
+@media (prefers-reduced-motion: reduce) {
+    .btn-primario,
+    .btn-ghost,
+    .nav-cta,
+    .btn-cta,
+    .chat-panel-btn,
+    .chat-burbuja,
+    .red-social {
+        transition: none;
+    }
+}
+
