@@ -1,0 +1,5 @@
+
+User-agent: *
+Allow: /
+
+Sitemap: https://josias45-crypto.github.io/NexvoraSystems--Web/sitemap.xml
