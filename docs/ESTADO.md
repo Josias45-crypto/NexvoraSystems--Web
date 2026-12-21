@@ -4,6 +4,11 @@
 Última actualización: 2026-12-21.
 
 ## Hecho
+### Imágenes de productos (post fase 7)
+- 15 mockups en WebP (≤1600 px, ~100 KB) en `backend/seed_media/producto-<slug>-<n>.webp`. `seed.py` los copia a `uploads/` y crea `Media` con `uso=producto_<slug>` **una sola vez por producto** (marca `seed_media_<slug>` en settings); si el producto ya tiene imágenes del panel o se borraron, no vuelve a sembrarlas.
+- `site.productos[].imagenes` (API pública); `ProductCard` muestra portada + hasta 2 más y el pie "Ejemplo ilustrativo". Para cambiarlas: panel Imágenes con uso `producto_<slug>`.
+- Sin imagen de hero ni de compartir (no había): siguen `og-image.png` y el hero actual. Originales en `imagenes-nuevas/` (ignorado en git).
+
 ### Fase 7 — Catálogo, BoticaSalud y textos de venta
 - Tabla `products` (migración 0007): nombre, slug, problema, beneficios (3 líneas), incluye, no_incluye, nota, `precio_desde`, `mantenimiento_mensual`, activo, orden. CRUD admin `/api/admin/products` (crear, editar, ocultar, ordenar) y página "Productos" en el panel. Público: `site.productos` en `/api/public/site`; web `/productos` (entrada ≤ S/1,000 primero) y menú "Productos".
 - Catálogo seed (10, todos disponibles): Página Express S/500, Catálogo digital S/700, Bot de preguntas frecuentes S/1,000, BoticaSalud S/1,200, AuraModa S/1,200, Agenda de citas S/1,500, Bot de ventas S/1,800, Control de inventario y caja S/2,000, Pedidos para restaurantes S/2,800, Tienda con pasarela de pagos S/3,500. Complementos opcionales: mantenimiento mensual por producto y asesoría (`empresa_asesoria_precio`, S/80 por sesión de 1 h).

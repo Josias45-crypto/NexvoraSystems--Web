@@ -42,6 +42,10 @@ def public_site(db: Session = Depends(get_db)):
     productos = db.scalars(
         select(m.Product).where(m.Product.activo.is_(True)).order_by(m.Product.orden, m.Product.id)
     ).all()
+    # Imágenes de productos: Media con uso "producto_<slug>" (la primera es la portada).
+    por_producto: dict[str, list[str]] = {}
+    for im in db.scalars(select(m.Media).where(m.Media.uso.like("producto\\_%", escape="\\")).order_by(m.Media.id)):
+        por_producto.setdefault(im.uso.removeprefix("producto_"), []).append(im.url)
     return {
         "empresa": grupos.get("empresa", {}),
         "contacto": grupos.get("contacto", {}),
@@ -49,7 +53,10 @@ def public_site(db: Session = Depends(get_db)):
         "textos": grupos.get("texto", {}),
         "fundador": fundador,
         "servicios": [s.ServiceOut.model_validate(x).model_dump() for x in servicios],
-        "productos": [s.ProductOut.model_validate(x).model_dump() for x in productos],
+        "productos": [
+            {**s.ProductOut.model_validate(x).model_dump(), "imagenes": por_producto.get(x.slug, [])}
+            for x in productos
+        ],
     }
 
 

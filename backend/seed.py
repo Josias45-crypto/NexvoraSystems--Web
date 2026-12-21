@@ -28,6 +28,7 @@ from app.models import (
 )
 
 LEGACY_IMG = Path(__file__).resolve().parent.parent / "legacy" / "img"
+SEED_MEDIA = Path(__file__).resolve().parent / "seed_media"  # producto-<slug>-<n>.webp → Media uso producto_<slug>
 
 SETTINGS = {
     # Cotización
@@ -631,6 +632,22 @@ def run(force: bool = False) -> None:
                     continue
                 shutil.copyfile(src, dst)
             creados += upsert(db, Media, {"archivo": archivo}, {"tipo": tipo, "uso": uso}, force)[1]
+
+        # Imágenes de productos: una sola vez por producto (marca seed_media_<slug>). Si el producto ya
+        # tiene imágenes subidas desde el panel, o ya se sembró y alguien las borró, no se vuelve a tocar.
+        for slug in [p[0] for p in PRODUCTS]:
+            marca = f"seed_media_{slug}"
+            uso = f"producto_{slug}"
+            if db.scalars(select(Setting).filter_by(clave=marca)).first():
+                continue
+            db.add(Setting(clave=marca, valor="1"))
+            if db.scalars(select(Media).filter_by(uso=uso)).first():
+                continue
+            for src in sorted(SEED_MEDIA.glob(f"producto-{slug}-[0-9]*.webp")):
+                dst = upload_dir / src.name
+                if not dst.exists():
+                    shutil.copyfile(src, dst)
+                creados += upsert(db, Media, {"archivo": src.name}, {"tipo": "image/webp", "uso": uso}, False)[1]
 
         for data in POSTS:
             data = dict(data)

@@ -19,3 +19,6 @@ backend/uploads/*
 # Node (fase 2)
 node_modules/
 dist/
+
+# Imágenes originales sin procesar
+imagenes-nuevas/

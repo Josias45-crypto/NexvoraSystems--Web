@@ -11,8 +11,39 @@ export default function ProductCard({ p }) {
   const { t, wa, site } = useSite()
   const asesoria = Number(site.empresa?.asesoria_precio)
   const href = wa(`Hola, me interesa "${p.nombre}". Quiero agendar mi diagnóstico gratis.`)
+  const imagenes = p.imagenes || []
   return (
     <article id={p.slug} className="card flex h-full flex-col p-6" aria-labelledby={`prod-${p.slug}`}>
+      {imagenes.length > 0 && (
+        <figure className="-mx-2 -mt-2 mb-5">
+          <img
+            src={imagenes[0]}
+            alt={`Pantalla de ejemplo: ${p.nombre}`}
+            width="1536"
+            height="1024"
+            loading="lazy"
+            decoding="async"
+            className="w-full rounded-xl border border-line"
+          />
+          {imagenes.length > 1 && (
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {imagenes.slice(1, 3).map((src, i) => (
+                <img
+                  key={src}
+                  src={src}
+                  alt={`Otra pantalla de ejemplo: ${p.nombre} (${i + 2})`}
+                  width="1536"
+                  height="1024"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full rounded-lg border border-line"
+                />
+              ))}
+            </div>
+          )}
+          <figcaption className="mt-2 text-center text-xs text-muted">Ejemplo ilustrativo</figcaption>
+        </figure>
+      )}
       <h3 id={`prod-${p.slug}`} className="text-xl font-extrabold tracking-tight text-navy">
         {p.nombre}
       </h3>
