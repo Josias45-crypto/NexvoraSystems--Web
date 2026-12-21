@@ -6,20 +6,27 @@ Usa --force para sobrescribir los registros existentes con los valores de este a
     python seed.py [--force]
 """
 
+import shutil
 import sys
-from datetime import time
+from datetime import datetime, time
+from pathlib import Path
 
 from sqlalchemy import select
 
+from app.config import get_settings
 from app.database import SessionLocal, init_db
 from app.models import (
     Availability,
     ComplexityLevel,
     Extra,
     KnowledgeEntry,
+    Media,
+    Post,
     Service,
     Setting,
 )
+
+LEGACY_IMG = Path(__file__).resolve().parent.parent / "legacy" / "img"
 
 SETTINGS = {
     # Cotización
@@ -35,6 +42,7 @@ SETTINGS = {
     "empresa_cobertura": "Pequeños y medianos negocios en Huánuco y Tocache (presencial) y todo el Perú (online).",
     "empresa_enfoque": "Asistentes de IA que atienden, venden y agendan 24/7, automatizaciones y software a medida.",
     "empresa_diferencial": "Soluciones a medida, sin plantillas, con IA integrada y soporte continuo.",
+    "empresa_formas_pago": "Yape, Plin y transferencia bancaria",
     # Contacto (públicos)
     "contacto_celular": "929 201 444",
     "contacto_whatsapp": "51929201444",
@@ -52,7 +60,236 @@ SETTINGS = {
         "Ingeniería de Software con IA en SENATI."
     ),
     "fundador_stack": "Python, FastAPI, React, Node.js, integración de IA",
+    "fundador_historia": (
+        "Josias es desarrollador de software autodidacta. Su camino empezó como técnico de TI y "
+        "desarrollador de automatizaciones en una empresa minera.\n\n"
+        "Después trabajó como programador en Grupo Almerco y hoy estudia Ingeniería de Software con IA "
+        "en SENATI.\n\n"
+        "Fundó Nexvora Systems para llevar asistentes de IA, automatizaciones y software a medida a los "
+        "pequeños y medianos negocios de Huánuco y de todo el Perú, con trato cercano y precios claros."
+    ),
+    # --- Textos de la web pública (texto_*) ---
+    # Listas: un elemento por línea; los campos de cada elemento se separan con " | ".
+    "texto_hero_etiqueta": "Software e inteligencia artificial para negocios del Perú",
+    "texto_hero_titulo": "Asistentes de IA que atienden, venden y agendan por ti, 24/7",
+    "texto_hero_subtitulo": (
+        "Mientras tú te enfocas en tu negocio, tu asistente responde a tus clientes, toma sus datos y "
+        "agenda citas, incluso fuera de horario. También automatizamos tus tareas repetitivas y creamos "
+        "software a la medida de cómo trabajas."
+    ),
+    "texto_hero_cta": "Agenda tu diagnóstico gratis",
+    "texto_hero_cta_secundario": "Ver servicios",
+    "texto_hero_puntos": (
+        "Diagnóstico gratis de 20–30 minutos\n"
+        "Hecho a medida, sin plantillas\n"
+        "Soporte continuo después de la entrega"
+    ),
+    "texto_hero_chat": (
+        "cliente | Hola, ¿atienden hoy? Quiero una cita para el sábado.\n"
+        "asistente | ¡Hola! Sí 😊 El sábado tengo libre a las 10:00 y a las 15:30. ¿Cuál te acomoda?\n"
+        "cliente | A las 10:00, porfa.\n"
+        "asistente | Listo, te agendé el sábado a las 10:00. ¿Me confirmas tu nombre?"
+    ),
+    "texto_problemas_titulo": "¿Te suena familiar?",
+    "texto_problemas_subtitulo": (
+        "Los problemas del día a día que le quitan tiempo y ventas a tu negocio, y cómo los resolvemos."
+    ),
+    "texto_problemas": (
+        "Mensajes sin responder | Te escriben de noche o mientras atiendes, y cuando respondes el cliente "
+        "ya compró en otro lado. | Un asistente de IA responde al instante, a cualquier hora.\n"
+        "Siempre las mismas preguntas | Precios, horarios, ubicación… respondes lo mismo todos los días. "
+        "| Tu asistente responde las preguntas frecuentes y tú te dedicas a vender.\n"
+        "Citas y pedidos en el cuaderno | Se cruzan horarios y se pierden datos de clientes. "
+        "| Agenda y registro automáticos, todo ordenado en un solo lugar.\n"
+        "Caja y stock a ojo | No sabes con certeza cuánto vendiste ni qué está por vencer. "
+        "| Un sistema de ventas con inventario, alertas y cuadre de caja.\n"
+        "Tareas repetitivas | Pasar ventas a Excel, enviar recordatorios, armar reportes… "
+        "| Las automatizamos para que recuperes horas cada semana.\n"
+        "Sin presencia en internet | Tus clientes te buscan y no te encuentran. "
+        "| Una web profesional que muestra tu negocio y lleva a tus clientes a WhatsApp."
+    ),
+    "texto_servicios_titulo": "Soluciones a la medida de tu negocio",
+    "texto_servicios_subtitulo": (
+        "Precios claros desde el inicio. Cada servicio parte de una versión básica y le sumas solo lo que "
+        "necesitas."
+    ),
+    "texto_servicios_nota": (
+        "Precios referenciales de la versión básica. El precio final y el plazo se confirman en la "
+        "reunión de diagnóstico gratis."
+    ),
+    "texto_servicio_extras_nota": (
+        "Los mensajes de la API oficial de WhatsApp (cobro de Meta) se facturan aparte."
+    ),
+    "texto_servicio_cta_titulo": "¿Este servicio es para tu negocio?",
+    "texto_servicio_cta_subtitulo": (
+        "Agenda tu diagnóstico gratis: entendemos tu caso y te damos el precio final y el plazo exacto."
+    ),
+    "texto_proceso_titulo": "Cómo trabajamos",
+    "texto_proceso_subtitulo": "Un proceso simple y transparente, de la primera conversación al soporte.",
+    "texto_proceso_pasos": (
+        "Diagnóstico gratis | Conversamos 20–30 minutos por Google Meet, Zoom o videollamada de WhatsApp "
+        "para entender tu negocio y tu problema.\n"
+        "Propuesta clara | Te enviamos una propuesta con el precio final y el plazo. Sin sorpresas.\n"
+        "Adelanto del 50% | Con el adelanto empezamos a trabajar en tu proyecto.\n"
+        "Desarrollo con avances | Te mostramos avances para que opines y ajustemos a tiempo.\n"
+        "Entrega y capacitación | Te entregamos la solución funcionando y te enseñamos a usarla.\n"
+        "Soporte y mejoras | Seguimos contigo: resolvemos dudas y mejoramos lo que haga falta."
+    ),
+    "texto_vendemas_etiqueta": "Producto Nexvora",
+    "texto_vendemas_titulo": "VendeMas: el sistema de ventas para tu botica o tienda",
+    "texto_vendemas_subtitulo": (
+        "Registra ventas en segundos, controla tu inventario con alertas de vencimiento y cuadra tu caja "
+        "sin estrés. Cada noche recibes el reporte del día en tu WhatsApp."
+    ),
+    "texto_vendemas_beneficios": (
+        "Ventas rápidas | Registra cada venta en segundos con 4 métodos de pago.\n"
+        "Inventario bajo control | Alertas de productos por vencer para que no pierdas mercadería.\n"
+        "Caja cuadrada | Cuadre de caja diario: sabes cuánto entró y por qué medio.\n"
+        "Reporte nocturno | Cada noche te llega el resumen del día por WhatsApp, estés donde estés.\n"
+        "Panel de administración | Revisa ventas, productos e historial desde un solo lugar."
+    ),
+    "texto_vendemas_beneficios_titulo": "Todo lo que necesitas para vender con orden",
+    "texto_vendemas_para_quien": "Pensado para boticas y tiendas que quieren vender con orden.",
+    "texto_vendemas_cta": "Quiero VendeMas en mi negocio",
+    "texto_novedades_titulo": "Novedades",
+    "texto_novedades_subtitulo": (
+        "Lanzamientos, guías e ideas para hacer crecer tu negocio con tecnología."
+    ),
+    "texto_cta_titulo": "Agenda tu diagnóstico gratis",
+    "texto_cta_subtitulo": (
+        "En 20–30 minutos entendemos tu negocio y te decimos con claridad cómo podemos ayudarte y cuánto "
+        "costaría. Sin compromiso."
+    ),
+    "texto_cta_boton": "Agendar por WhatsApp",
+    "texto_nosotros_titulo": "Tecnología a la medida de los negocios del Perú",
+    "texto_nosotros_intro": (
+        "Nexvora Systems es una empresa de software de Huánuco. Creamos asistentes de IA, "
+        "automatizaciones y sistemas a medida para pequeños y medianos negocios: atendemos de forma "
+        "presencial en Huánuco y Tocache, y online en todo el Perú."
+    ),
+    "texto_nosotros_valores": (
+        "A medida, sin plantillas | Cada solución se diseña según cómo trabaja tu negocio.\n"
+        "IA donde suma | Usamos inteligencia artificial donde de verdad ahorra tiempo o genera ventas.\n"
+        "Honestidad | Precios claros desde el inicio y sin prometer lo que no podemos cumplir.\n"
+        "Soporte continuo | No desaparecemos después de la entrega."
+    ),
+    "texto_nosotros_valores_titulo": "Cómo trabajamos contigo",
+    "texto_contacto_titulo": "Conversemos sobre tu negocio",
+    "texto_contacto_subtitulo": (
+        "Cuéntanos qué necesitas y te respondemos por WhatsApp. El diagnóstico es gratis y sin compromiso."
+    ),
+    "texto_whatsapp_mensaje": "Hola Nexvora Systems, quiero agendar mi diagnóstico gratis.",
+    "texto_footer": "Asistentes de IA, automatizaciones y software a medida para negocios del Perú.",
+    # SEO (title y description por página)
+    "texto_seo_titulo_inicio": "Asistentes de IA y software a medida en Huánuco",
+    "texto_seo_titulo_vendemas": "VendeMas, sistema de ventas para boticas y tiendas",
+    "texto_seo_inicio": (
+        "Asistentes de IA que atienden, venden y agendan por ti 24/7, automatizaciones y software a "
+        "medida para negocios en Huánuco y todo el Perú. Agenda tu diagnóstico gratis."
+    ),
+    "texto_seo_servicios": (
+        "Bots de IA, automatizaciones, landing pages, webs corporativas y sistemas a medida con precios "
+        "claros desde el inicio. Nexvora Systems, Huánuco."
+    ),
+    "texto_seo_vendemas": (
+        "VendeMas, sistema de ventas para boticas y tiendas: inventario con alertas de vencimiento, cuadre "
+        "de caja y reporte diario por WhatsApp."
+    ),
+    "texto_seo_nosotros": (
+        "Conoce Nexvora Systems, empresa de software de Huánuco, y a su fundador."
+    ),
+    "texto_seo_novedades": "Novedades, lanzamientos y guías de Nexvora Systems.",
+    "texto_seo_contacto": (
+        "Escríbenos por WhatsApp y agenda tu diagnóstico gratis. Nexvora Systems, Huánuco, Perú."
+    ),
 }
+
+# Plazos referenciales por servicio (editables desde el panel).
+PLAZOS = {
+    "bot-ia": "2–3 semanas",
+    "automatizacion": "1–3 semanas",
+    "landing-page": "1–2 semanas",
+    "web-corporativa": "2–3 semanas",
+    "sistema-a-medida": "4–8+ semanas",
+}
+
+# Imágenes reutilizadas de legacy/img → uploads/ (Media). uso "servicio_<slug>" = galería del servicio.
+MEDIA = [
+    ("VendeMas App.webp", "seed-vendemas-venta.png", "image/png", "servicio_vendemas"),
+    ("reportedel dia VendeMasApp.webp", "seed-vendemas-reporte.png", "image/png", "servicio_vendemas"),
+]
+
+POSTS = [
+    dict(
+        slug="lanzamos-nuestra-nueva-web",
+        titulo="Lanzamos nuestra nueva web",
+        etiqueta="Anuncio",
+        fecha=datetime(2026, 12, 20, 9, 0),
+        resumen=(
+            "Renovamos nexvoraperu.com para que encuentres más rápido lo que necesitas: servicios con "
+            "precios claros, nuestro proceso de trabajo y una forma directa de agendar tu diagnóstico gratis."
+        ),
+        contenido="""Estrenamos web. La construimos con una idea simple: que en pocos minutos sepas **qué hacemos, cuánto cuesta y cómo empezar**.
+
+## Qué vas a encontrar
+
+- **Servicios con precio desde.** Cada servicio muestra qué incluye su versión básica, los extras disponibles y un plazo referencial. Sin "cotiza para conocer el precio".
+- **Nuestro proceso, paso a paso.** Desde el diagnóstico gratis hasta el soporte después de la entrega.
+- **VendeMas.** Nuestro sistema de ventas para boticas y tiendas tiene ahora su propia página.
+- **Novedades.** Aquí publicaremos lanzamientos, guías y consejos prácticos para tu negocio.
+
+## Pensada para tu celular
+
+Sabemos que la mayoría nos visita desde el celular, así que la web está diseñada primero para pantallas pequeñas: carga rápido, se lee fácil y tienes WhatsApp siempre a un toque.
+
+## Lo que viene
+
+Muy pronto vas a poder conversar con un **asistente de IA** directamente en esta web: te ayudará a entender qué solución te conviene, te dará un rango de precio aproximado y te permitirá agendar tu reunión.
+
+¿Tienes una idea o un problema en tu negocio que quieras resolver? **Agenda tu diagnóstico gratis** y conversemos.
+""",
+    ),
+    dict(
+        slug="asistentes-de-ia-para-negocios-de-huanuco",
+        titulo="Asistentes de IA para negocios de Huánuco: cómo funcionan",
+        etiqueta="Guía",
+        fecha=datetime(2026, 12, 20, 10, 0),
+        resumen=(
+            "Qué es un asistente de IA, qué puede hacer por tu negocio en WhatsApp, Telegram o tu web, y "
+            "qué necesitas para empezar. Explicado sin tecnicismos."
+        ),
+        contenido="""Si tienes un negocio en Huánuco, seguro te pasa: los clientes escriben a cualquier hora, preguntan lo mismo una y otra vez, y responder a todos te quita el tiempo que necesitas para atender, vender o descansar. Un **asistente de IA** puede ayudarte con eso.
+
+## ¿Qué es un asistente de IA?
+
+Es un programa que conversa con tus clientes por escrito, en un lenguaje natural, como lo haría una persona de tu equipo. A diferencia de los bots de "marque 1, marque 2", entiende preguntas escritas de muchas formas distintas y responde con la información de **tu** negocio.
+
+## ¿Qué puede hacer por tu negocio?
+
+- **Responder preguntas frecuentes** al instante: precios, horarios, ubicación, formas de pago.
+- **Tomar los datos del cliente** (nombre, celular, lo que necesita) para que tú le hagas seguimiento.
+- **Agendar citas** según tus horarios disponibles.
+- **Atender fuera de horario**, para que ningún mensaje se quede sin respuesta.
+
+## ¿Cómo funciona por dentro?
+
+1. **Le enseñamos tu negocio.** Reunimos la información que tus clientes suelen pedir: servicios, precios, horarios, políticas.
+2. **Definimos sus reglas.** Qué puede responder, qué tono usa y cuándo debe derivar la conversación a ti.
+3. **Lo conectamos a tu canal.** WhatsApp, Telegram o el chat de tu web.
+4. **Lo afinamos con el uso.** Revisamos conversaciones reales y mejoramos sus respuestas.
+
+## ¿Reemplaza a las personas?
+
+No. Se encarga de lo repetitivo para que tú y tu equipo se dediquen a lo que de verdad necesita una persona: cerrar ventas, atender casos especiales y cuidar la relación con tus clientes. Cuando una consulta lo requiere, el asistente la deriva.
+
+## ¿Qué necesitas para empezar?
+
+Solo conocer bien tu negocio, cosa que ya haces. En el **diagnóstico gratis** (20–30 minutos por videollamada) revisamos qué preguntas recibes, por dónde te escriben y qué te gustaría automatizar. Con eso te enviamos una propuesta con precio final y plazo.
+
+¿Quieres ver cómo funcionaría en tu negocio? **Agenda tu diagnóstico gratis.**
+""",
+    ),
+]
 
 SERVICES = [
     dict(
@@ -210,7 +447,12 @@ def run(force: bool = False) -> None:
         for orden, data in enumerate(SERVICES, start=1):
             data = dict(data)
             slug = data.pop("slug")
-            obj, nuevo = upsert(db, Service, {"slug": slug}, {**data, "activo": True, "orden": orden}, force)
+            plazo = PLAZOS.get(slug, "")
+            obj, nuevo = upsert(
+                db, Service, {"slug": slug}, {**data, "plazo": plazo, "activo": True, "orden": orden}, force
+            )
+            if not nuevo and not obj.plazo and plazo:
+                obj.plazo = plazo  # columna añadida en fase 2: completar si está vacía
             servicios[slug] = obj
             creados += nuevo
         db.flush()
@@ -244,6 +486,21 @@ def run(force: bool = False) -> None:
                 db, Availability, {"dia_semana": dia},
                 {"hora_inicio": ini, "hora_fin": fin, "minutos_por_cita": mins}, force,
             )[1]
+
+        upload_dir = get_settings().UPLOAD_DIR
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        for origen, archivo, tipo, uso in MEDIA:
+            src, dst = LEGACY_IMG / origen, upload_dir / archivo
+            if not dst.exists():
+                if not src.exists():
+                    continue
+                shutil.copyfile(src, dst)
+            creados += upsert(db, Media, {"archivo": archivo}, {"tipo": tipo, "uso": uso}, force)[1]
+
+        for data in POSTS:
+            data = dict(data)
+            slug = data.pop("slug")
+            creados += upsert(db, Post, {"slug": slug}, {**data, "publicado": True}, force)[1]
 
         db.commit()
         print(f"Seed OK: {creados} registros nuevos{' (force: existentes sobrescritos)' if force else ''}.")

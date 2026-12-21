@@ -1,0 +1,57 @@
+/** S/2,200 — precios en soles, enteros. */
+export function soles(n) {
+  if (n === null || n === undefined || n === '') return ''
+  return `S/${Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+}
+
+export function fecha(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+/**
+ * Convierte un texto de lista del panel en arreglo de campos.
+ * Formato: un elemento por línea; campos separados por " | ".
+ */
+export function lista(texto) {
+  return (texto || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => l.split('|').map((c) => c.trim()))
+}
+
+/** Párrafos separados por línea en blanco. */
+export function parrafos(texto) {
+  return (texto || '')
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+}
+
+/** Elementos de "incluye_basico": separados por comas o líneas; quita el punto final. */
+export function items(texto) {
+  return (texto || '')
+    .replace(/\.$/, '')
+    .split(/\n|,(?![^(]*\))/)
+    .map((s) => s.trim().replace(/\.$/, ''))
+    .filter(Boolean)
+    .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
+}
+
+export function whatsappUrl(numero, mensaje = '') {
+  const n = String(numero || '').replace(/\D/g, '')
+  if (!n) return null
+  return `https://wa.me/${n}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ''}`
+}
+
+export function iniciales(nombre) {
+  return (nombre || '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('')
+}

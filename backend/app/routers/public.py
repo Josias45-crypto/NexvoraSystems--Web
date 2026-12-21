@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import models as m
@@ -60,6 +60,65 @@ def public_site(db: Session = Depends(get_db)):
         "fundador": fundador,
         "servicios": [s.ServiceOut.model_validate(x).model_dump() for x in servicios],
     }
+
+
+@router.get("/public/services/{slug}", response_model=s.ServicePublic)
+def public_service(slug: str, db: Session = Depends(get_db)):
+    servicio = db.scalars(
+        select(m.Service).where(m.Service.slug == slug, m.Service.activo.is_(True))
+    ).first()
+    if servicio is None:
+        raise HTTPException(404, "Servicio no encontrado")
+    # Extras aplicables: los vinculados al servicio o los que no tienen servicios (= todos).
+    extras = [
+        e
+        for e in db.scalars(select(m.Extra).order_by(m.Extra.precio, m.Extra.nombre))
+        if not e.servicios or servicio in e.servicios
+    ]
+    # Imágenes del servicio: Media con uso "servicio_<slug>".
+    imagenes = db.scalars(
+        select(m.Media).where(m.Media.uso == f"servicio_{slug}").order_by(m.Media.id)
+    ).all()
+    data = s.ServiceOut.model_validate(servicio).model_dump()
+    return s.ServicePublic(
+        **data,
+        extras=[s.ExtraPublic.model_validate(e) for e in extras],
+        imagenes=[i.url for i in imagenes],
+    )
+
+
+def _posts_publicados():
+    return select(m.Post).where(m.Post.publicado.is_(True))
+
+
+@router.get("/public/posts", response_model=s.PostPage)
+def public_posts(
+    page: int = Query(1, ge=1),
+    size: int = Query(9, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    total = db.scalar(select(func.count()).select_from(_posts_publicados().subquery())) or 0
+    items = db.scalars(
+        _posts_publicados()
+        .order_by(m.Post.fecha.desc(), m.Post.id.desc())
+        .offset((page - 1) * size)
+        .limit(size)
+    ).all()
+    return s.PostPage(
+        items=[s.PostSummary.model_validate(p) for p in items],
+        total=total,
+        page=page,
+        size=size,
+        pages=max(1, -(-total // size)),
+    )
+
+
+@router.get("/public/posts/{slug}", response_model=s.PostPublic)
+def public_post(slug: str, db: Session = Depends(get_db)):
+    post = db.scalars(_posts_publicados().where(m.Post.slug == slug)).first()
+    if post is None:
+        raise HTTPException(404, "Novedad no encontrada")
+    return post
 
 
 @router.post("/quote/estimate", response_model=s.QuoteOut)

@@ -47,6 +47,7 @@ class Service(Base):
     precio_unico: Mapped[int | None] = mapped_column(Integer, nullable=True)
     precio_mensual: Mapped[int | None] = mapped_column(Integer, nullable=True)
     nota_precio: Mapped[str] = mapped_column(Text, default="")
+    plazo: Mapped[str] = mapped_column(String(100), default="")  # referencial, ej. "2–3 semanas"
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
     orden: Mapped[int] = mapped_column(Integer, default=0)
 
@@ -137,3 +138,27 @@ class Media(Base):
     @property
     def url(self) -> str:
         return f"/uploads/{self.archivo}"
+
+
+class Post(Base):
+    """Novedades / blog."""
+
+    __tablename__ = "posts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    titulo: Mapped[str] = mapped_column(String(200))
+    slug: Mapped[str] = mapped_column(String(200), unique=True, index=True)
+    resumen: Mapped[str] = mapped_column(Text, default="")
+    contenido: Mapped[str] = mapped_column(Text, default="")  # markdown
+    imagen_id: Mapped[int | None] = mapped_column(
+        ForeignKey("media.id", ondelete="SET NULL"), nullable=True
+    )
+    etiqueta: Mapped[str] = mapped_column(String(60), default="")
+    publicado: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    fecha: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
+
+    imagen: Mapped[Media | None] = relationship()
+
+    @property
+    def imagen_url(self) -> str | None:
+        return self.imagen.url if self.imagen else None

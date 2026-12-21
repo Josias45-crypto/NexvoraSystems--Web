@@ -44,3 +44,30 @@ def init_db() -> None:
 
         Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(bind=engine)
+    _add_missing_columns()
+
+
+def _add_missing_columns() -> None:
+    """Mini-migración: agrega columnas nuevas a tablas existentes (sin Alembic aún).
+
+    Solo cubre columnas añadidas con default simple; cambios mayores requerirán Alembic.
+    """
+    from sqlalchemy import inspect, text
+
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if not insp.has_table(table.name):
+                continue
+            existentes = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in existentes:
+                    continue
+                tipo = col.type.compile(dialect=engine.dialect)
+                default = ""
+                if col.default is not None and getattr(col.default, "is_scalar", False):
+                    val = col.default.arg
+                    if isinstance(val, bool):
+                        val = int(val)
+                    default = " DEFAULT '" + val.replace("'", "''") + "'" if isinstance(val, str) else f" DEFAULT {val}"
+                conn.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {tipo}{default}'))

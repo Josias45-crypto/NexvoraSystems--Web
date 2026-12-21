@@ -20,6 +20,7 @@ backend/
   tests/        pytest (solo fórmula de cotización)
   data/         SQLite (ignorado en git)
   uploads/      imágenes subidas (ignorado en git)
+frontend/       React + Vite + Tailwind (src/pages, src/components, src/lib)
 docs/           ESPEC.md, ESTADO.md
 legacy/         web estática antigua (no borrar imágenes: se reutilizan)
 ```
@@ -40,4 +41,11 @@ cp .env.example .env   # y completar ADMIN_PASSWORD, JWT_SECRET
 python seed.py         # idempotente
 uvicorn app.main:app --reload --port 8000   # docs en http://localhost:8000/docs
 pytest
+```
+
+Frontend (desde `frontend/`, con el backend corriendo en :8000):
+```bash
+npm install
+npm run dev     # http://localhost:5173 (proxy de /api y /uploads)
+npm run build
 ```

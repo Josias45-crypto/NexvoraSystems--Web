@@ -1,0 +1,149 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --color-navy: #0b1b3f;
+  --color-navy-soft: #1e2d52;
+  --color-brand: #2563eb;
+  --color-brand-dark: #1d4ed8;
+  --color-cyan: #06b6d4;
+  --color-mist: #f6f8fb;
+  --color-line: #e5e9f0;
+  --color-muted: #55607a;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-white font-sans text-navy antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: #cfe0ff;
+  }
+}
+
+@layer components {
+  .container-nx {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-3 text-[15px] font-semibold transition duration-200;
+  }
+  .btn-primary {
+    @apply bg-brand text-white shadow-[0_8px_24px_-8px_rgba(37,99,235,0.55)] hover:bg-brand-dark hover:shadow-[0_10px_28px_-8px_rgba(37,99,235,0.7)];
+  }
+  .btn-secondary {
+    @apply border border-line bg-white text-navy hover:border-brand/40 hover:bg-mist;
+  }
+  .btn-light {
+    @apply bg-white text-navy hover:bg-blue-50;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(11,27,63,0.04)];
+  }
+  .card-hover {
+    @apply transition duration-300 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_12px_32px_-12px_rgba(11,27,63,0.18)];
+  }
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border border-brand/15 bg-blue-50/70 px-3 py-1 text-xs font-semibold tracking-wide text-brand;
+  }
+  .text-gradient {
+    @apply bg-gradient-to-r from-brand to-cyan bg-clip-text text-transparent;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-white px-4 py-3 text-[15px] text-navy placeholder:text-slate-400 transition focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15;
+  }
+}
+
+/* Fondo decorativo sutil */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(11, 27, 63, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 27, 63, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at top, black 30%, transparent 75%);
+}
+
+/* Animación al hacer scroll (ver components/Reveal.jsx) */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes nx-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.animate-float {
+  animation: nx-float 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .animate-float {
+    animation: none;
+  }
+}
+
+/* Contenido markdown de las novedades */
+.prose-nx {
+  @apply text-[17px] leading-8 text-navy/85;
+}
+.prose-nx > * + * {
+  @apply mt-5;
+}
+.prose-nx h2 {
+  @apply mt-10 text-2xl font-bold tracking-tight text-navy;
+}
+.prose-nx h3 {
+  @apply mt-8 text-xl font-bold text-navy;
+}
+.prose-nx a {
+  @apply font-medium text-brand underline underline-offset-4 hover:text-brand-dark;
+}
+.prose-nx strong {
+  @apply font-semibold text-navy;
+}
+.prose-nx ul {
+  @apply list-disc space-y-2 pl-6 marker:text-cyan;
+}
+.prose-nx ol {
+  @apply list-decimal space-y-2 pl-6 marker:font-semibold marker:text-brand;
+}
+.prose-nx blockquote {
+  @apply border-l-4 border-cyan/60 pl-4 text-muted italic;
+}
+.prose-nx img {
+  @apply rounded-xl border border-line;
+}
+.prose-nx code {
+  @apply rounded bg-mist px-1.5 py-0.5 text-[0.9em];
+}

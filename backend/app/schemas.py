@@ -35,6 +35,7 @@ class ServiceIn(BaseModel):
     precio_unico: int | None = Field(default=None, ge=0)
     precio_mensual: int | None = Field(default=None, ge=0)
     nota_precio: str = ""
+    plazo: str = Field(default="", max_length=100)
     activo: bool = True
     orden: int = 0
 
@@ -124,6 +125,57 @@ class MediaOut(ORM):
     uso: str
     url: str
     creado: datetime | None = None
+
+
+# --- Post (novedades) ---
+class PostIn(BaseModel):
+    titulo: str = Field(min_length=1, max_length=200)
+    slug: str = Field(min_length=1, max_length=200, pattern=r"^[a-z0-9-]+$")
+    resumen: str = ""
+    contenido: str = Field(default="", description="Markdown")
+    imagen_id: int | None = None
+    etiqueta: str = Field(default="", max_length=60)
+    publicado: bool = False
+    fecha: datetime | None = None  # vacío = ahora
+
+
+class PostOut(PostIn, ORM):
+    id: int
+    fecha: datetime | None = None
+    imagen_url: str | None = None
+
+
+class PostSummary(ORM):
+    titulo: str
+    slug: str
+    resumen: str
+    etiqueta: str
+    fecha: datetime | None = None
+    imagen_url: str | None = None
+
+
+class PostPublic(PostSummary):
+    contenido: str
+
+
+class PostPage(BaseModel):
+    items: list[PostSummary]
+    total: int
+    page: int
+    size: int
+    pages: int
+
+
+# --- Servicio público (detalle) ---
+class ExtraPublic(ORM):
+    id: int
+    nombre: str
+    precio: int
+
+
+class ServicePublic(ServiceOut):
+    extras: list[ExtraPublic] = []
+    imagenes: list[str] = []
 
 
 # --- Auth ---

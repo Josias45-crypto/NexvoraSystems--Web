@@ -67,6 +67,25 @@ router.include_router(
         apply=_apply_availability,
     )
 )
+def _apply_post(obj: m.Post, data: dict, db: Session) -> None:
+    if data.get("imagen_id") is not None and db.get(m.Media, data["imagen_id"]) is None:
+        raise HTTPException(422, "imagen_id no existe")
+    if "fecha" in data and data["fecha"] is None:
+        data.pop("fecha")  # vacío = se mantiene (o ahora, al crear)
+    for k, v in data.items():
+        setattr(obj, k, v)
+
+
+router.include_router(
+    crud_router(
+        "posts",
+        m.Post,
+        s.PostIn,
+        s.PostOut,
+        (m.Post.fecha.desc(),),
+        apply=_apply_post,
+    )
+)
 router.include_router(
     crud_router(
         "appointments",

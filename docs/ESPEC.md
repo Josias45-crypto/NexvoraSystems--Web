@@ -35,6 +35,14 @@ Admin único: usuario y contraseña desde `.env` (bcrypt), JWT en cookie httpOnl
 - `POST /api/quote/estimate` — recibe servicio, extras, complejidad → devuelve mínimo/máximo.
 - CRUD admin protegido para todos los modelos; subida de imágenes a `backend/uploads`.
 
+### Fase 2 (agregado)
+- **Post** (novedades): titulo, slug, resumen, contenido (markdown), imagen_id (Media, opcional), etiqueta, publicado, fecha.
+- **Service.plazo**: plazo referencial (texto).
+- `GET /api/public/services/{slug}` — servicio activo + extras aplicables + imágenes (Media `uso="servicio_<slug>"`).
+- `GET /api/public/posts?page=1&size=9` — solo publicados, orden por fecha desc. → `{items, total, page, size, pages}`.
+- `GET /api/public/posts/{slug}` — post publicado con contenido.
+- CRUD admin `/api/admin/posts`.
+
 ### Fórmula de cotización
 `precio = (base_servicio + suma_extras) × multiplicador_complejidad`
 `rango = precio ± rango_porcentaje%` (Setting `rango_porcentaje` = 15). Redondear a decenas.
@@ -42,7 +50,28 @@ Admin único: usuario y contraseña desde `.env` (bcrypt), JWT en cookie httpOnl
 ### Variables de entorno (`.env.example`)
 ADMIN_USER, ADMIN_PASSWORD, JWT_SECRET, OPENROUTER_API_KEY, OPENROUTER_MODEL, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, DATABASE_URL. Nunca se versiona un `.env` real.
 
-## 4. Conocimiento del negocio (seed)
+## 4. Web pública (fase 2)
+### Marca
+La empresa es **Nexvora Systems**. **VendeMas** es solo un producto (POS para boticas y tiendas); nunca se usa como nombre de la empresa.
+
+### Rutas
+`/` · `/servicios` · `/servicios/:slug` · `/productos/vendemas` · `/nosotros` · `/novedades` · `/novedades/:slug` · `/contacto` · 404.
+- **Inicio:** hero (propuesta de valor), problemas que resolvemos, servicios con "desde S/…", cómo trabajamos (6 pasos), VendeMas destacado, últimas novedades, CTA "Agenda tu diagnóstico gratis".
+- **Servicio:** qué incluye el básico, precio desde, extras, plazo referencial, formas de pago, CTA.
+- **Nosotros:** foto (Media `foto_perfil`, placeholder si falta) e historia del fundador.
+- **Contacto:** formulario (nombre, celular, negocio, mensaje) que abre WhatsApp con el mensaje prellenado; datos y horario.
+- Layout: header, footer, botón flotante de WhatsApp y `<ChatWidget/>` (fase 4) fuera de las rutas.
+
+### Contenido
+Todo el contenido de negocio viene de la API (`/api/public/site`, servicios, posts). Los textos de cada sección son settings `texto_*`; las listas usan una línea por elemento y ` | ` entre campos.
+
+### Diseño
+Claro y profesional (ref. Stripe/Linear): blanco y gris muy claro, azul marino `#0B1B3F`, acento `#2563EB` y cian `#06B6D4`; Plus Jakarta Sans; iconos lucide-react; animaciones discretas al hacer scroll (respetan `prefers-reduced-motion`). Mobile first y accesible (foco visible, alt, contraste, skip link). SEO por página, Open Graph, `lang="es-PE"`.
+
+### Reglas de copy
+Persuasivo y honesto: problema → solución → beneficio (tiempo, ventas, orden). Prohibido inventar años de experiencia, clientes, cifras o testimonios. Español peruano, tuteo, CTAs hacia el diagnóstico gratis.
+
+## 5. Conocimiento del negocio (seed)
 ### Empresa
 Nexvora Systems, empresa de software en Huánuco, Perú. Atiende pequeños y medianos negocios en Huánuco/Tocache (presencial) y todo el Perú (online). Enfoque: asistentes de IA que atienden, venden y agendan 24/7, automatizaciones y software a medida. Diferencial: soluciones a medida, sin plantillas, con IA integrada y soporte continuo.
 
