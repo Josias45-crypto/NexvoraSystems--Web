@@ -11,7 +11,7 @@ Convertir la web estática antigua de Nexvora Systems (GitHub Pages, ahora en `l
 1. **Base backend + docs + conocimiento** — modelos, auth admin, endpoints públicos y CRUD, seed, tests de la fórmula.
 2. **Web pública rediseñada** — React + Vite + Tailwind; consume la API; reutiliza imágenes de `legacy/`.
 3. **Panel admin** — login; edición de settings, servicios, extras, complejidad, conocimiento, disponibilidad, citas y media (subida de imágenes, p. ej. foto de perfil).
-4. **Chat IA flotante** — widget en la web pública; modelo vía OpenRouter (`OPENROUTER_MODEL` / setting `openrouter_model`); usa KnowledgeEntry (incl. `reglas_bot`), servicios, extras y la fórmula de cotización; memoria solo durante la sesión del navegador.
+4. **Chat IA flotante** — widget en la web pública; modelo vía OpenRouter (`OPENROUTER_MODEL` / setting `openrouter_model`); usa KnowledgeEntry (incl. `reglas_bot`), servicios, extras y la fórmula de cotización; memoria solo durante la sesión del navegador. **Implementado (fase 4):** `POST /api/chat/message`, `GET /api/chat/welcome`, tool calling (`calcular_cotizacion`, `guardar_lead`); mientras no exista la agenda (fase 5) el lead queda como cita `pendiente_agendar` sin fecha y el equipo contacta al cliente.
 5. **Agenda + Telegram** — horarios libres según Availability y citas existentes; el bot confirma cita (Appointment con resumen del chat); aviso al Telegram del admin.
 6. **Docker + despliegue** — contenedores, volúmenes para SQLite y uploads, Cloudflare Tunnel en nexvoraperu.com.
 
@@ -23,7 +23,7 @@ Convertir la web estática antigua de Nexvora Systems (GitHub Pages, ahora en `l
 - **ComplexityLevel**: nombre, multiplicador, descripción (para el bot).
 - **KnowledgeEntry**: categoría, título, contenido, activo, orden.
 - **Availability**: día de semana (0=lunes…6=domingo), hora inicio, hora fin, minutos por cita.
-- **Appointment**: nombre, celular, correo, negocio, necesidad, servicio, rango_estimado, fecha_hora, estado (pendiente/confirmada/cancelada/completada), resumen_chat, creado.
+- **Appointment**: nombre, celular, correo, negocio, necesidad, servicio, rango_estimado, fecha_hora, estado (pendiente_agendar/pendiente/confirmada/cancelada/completada; `fecha_hora` nula en pendiente_agendar), resumen_chat, creado.
 - **Media**: archivo, tipo, uso (ej. `foto_perfil`).
 
 ### Auth
@@ -48,7 +48,7 @@ Admin único: usuario y contraseña desde `.env` (bcrypt), JWT en cookie httpOnl
 `rango = precio ± rango_porcentaje%` (Setting `rango_porcentaje` = 15). Redondear a decenas.
 
 ### Variables de entorno (`.env.example`)
-ADMIN_USER, ADMIN_PASSWORD, JWT_SECRET, OPENROUTER_API_KEY, OPENROUTER_MODEL, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, DATABASE_URL. Nunca se versiona un `.env` real.
+ADMIN_USER, ADMIN_PASSWORD, JWT_SECRET, OPENROUTER_API_KEY, OPENROUTER_MODEL, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, DATABASE_URL; chat: CHAT_RATE_MAX, CHAT_RATE_VENTANA_MIN, CHAT_MAX_MENSAJES, CHAT_TIMEOUT_SEG. Nunca se versiona un `.env` real.
 
 ## 4. Web pública (fase 2)
 ### Marca
@@ -140,6 +140,6 @@ El precio final y el comprobante se confirman en la reunión.
 ### Reglas del bot (KnowledgeEntry categoría `reglas_bot`)
 - Español peruano, tuteo, cálido y profesional, mensajes cortos.
 - Persuasivo pero honesto: nunca inventar funciones, plazos, clientes ni precios fuera de la fórmula.
-- Flujo: saludar → entender el negocio y el problema → explicar cómo Nexvora lo resuelve y el beneficio (tiempo, ventas, orden) → dar rango aproximado con la fórmula → aclarar que el precio final se define en la reunión → proponer reunión gratis → pedir nombre, celular, negocio y necesidad (correo opcional) → ofrecer horarios libres → confirmar cita.
+- Flujo (fase 4, sin agenda): saludar → entender el negocio y el problema → explicar cómo Nexvora lo resuelve y el beneficio (tiempo, ventas, orden) → dar rango aproximado con la fórmula → aclarar que el precio final se define en la reunión → proponer reunión gratis → pedir nombre, celular, negocio y necesidad (correo opcional) → llamar a guardar_lead y confirmar que el equipo contactará para coordinar horario. (Fase 5: ofrecer horarios libres → confirmar cita.)
 - Nunca dar precio cerrado. Si preguntan algo fuera de tema, responder breve y volver al objetivo.
 - Memoria solo durante la sesión del navegador.

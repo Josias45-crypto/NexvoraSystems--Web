@@ -155,7 +155,7 @@ class AvailabilityOut(ORM):
 
 
 # --- Appointment ---
-EstadoCita = Literal["pendiente", "confirmada", "cancelada", "completada"]
+EstadoCita = Literal["pendiente_agendar", "pendiente", "confirmada", "cancelada", "completada"]
 
 
 class AppointmentIn(In):
@@ -166,7 +166,7 @@ class AppointmentIn(In):
     necesidad: Texto = ""
     servicio_id: Annotated[int, Field(ge=1)] | None = None
     rango_estimado: Annotated[str, StringConstraints(max_length=100)] = ""
-    fecha_hora: datetime
+    fecha_hora: datetime | None = None
     estado: EstadoCita = "pendiente"
     resumen_chat: TextoLargo = ""
 
@@ -180,7 +180,7 @@ class AppointmentOut(ORM):
     necesidad: str
     servicio_id: int | None
     rango_estimado: str
-    fecha_hora: datetime
+    fecha_hora: datetime | None = None
     estado: str
     resumen_chat: str
     creado: datetime | None = None
@@ -302,3 +302,25 @@ class AuditOut(ORM):
     entidad_id: str
     detalle: str
     ip: str
+
+
+# --- Chat IA ---
+class ChatTurno(In):
+    role: Literal["user", "assistant"]
+    content: Annotated[str, StringConstraints(min_length=1, max_length=2_000)]
+
+
+class ChatIn(In):
+    session_id: Annotated[str, StringConstraints(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")]
+    mensaje: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1_000)]
+    historial: list[ChatTurno] = Field(default=[], max_length=60)
+
+
+class ChatOut(BaseModel):
+    respuesta: str
+    lead_guardado: bool = False
+    limite: bool = False
+
+
+class ChatWelcomeOut(BaseModel):
+    mensaje: str

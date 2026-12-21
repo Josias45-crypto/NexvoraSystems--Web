@@ -24,9 +24,9 @@ export default function Dashboard() {
       <Async state={st}>
         {({ citas, posts }) => {
           const ahora = new Date()
-          const pendientes = citas.filter((c) => c.estado === 'pendiente')
+          const pendientes = citas.filter((c) => ['pendiente', 'pendiente_agendar'].includes(c.estado))
           const proximas = citas
-            .filter((c) => ['pendiente', 'confirmada'].includes(c.estado) && new Date(c.fecha_hora) >= ahora)
+            .filter((c) => ['pendiente', 'confirmada'].includes(c.estado) && c.fecha_hora && new Date(c.fecha_hora) >= ahora)
             .sort((a, b) => new Date(a.fecha_hora) - new Date(b.fecha_hora))
             .slice(0, 5)
           const publicados = posts.filter((p) => p.publicado).length

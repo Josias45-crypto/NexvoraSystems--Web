@@ -117,8 +117,9 @@ class Appointment(Base):
         ForeignKey("services.id", ondelete="SET NULL"), nullable=True
     )
     rango_estimado: Mapped[str] = mapped_column(String(100), default="")
-    fecha_hora: Mapped[datetime] = mapped_column(DateTime, index=True)
-    # pendiente | confirmada | cancelada | completada
+    # Nula mientras el estado sea "pendiente_agendar" (lead del chat sin horario).
+    fecha_hora: Mapped[datetime | None] = mapped_column(DateTime, index=True, nullable=True)
+    # pendiente_agendar | pendiente | confirmada | cancelada | completada
     estado: Mapped[str] = mapped_column(String(20), default="pendiente")
     resumen_chat: Mapped[str] = mapped_column(Text, default="")
     creado: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

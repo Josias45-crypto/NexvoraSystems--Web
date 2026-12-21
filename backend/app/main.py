@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from .auth import check_config, require_admin
 from .config import get_settings
 from .database import init_db
-from .routers import admin, public
+from .routers import admin, chat, public
 from .security import SecurityHeadersMiddleware
 
 settings = get_settings()
@@ -29,7 +29,7 @@ async def lifespan(_: FastAPI):
 prod = settings.is_production
 app = FastAPI(
     title="Nexvora Systems API",
-    version="0.3.0",
+    version="0.4.0",
     lifespan=lifespan,
     # En producción no se exponen la documentación ni el esquema.
     docs_url=None if prod else "/docs",
@@ -65,6 +65,7 @@ async def unhandled_handler(request: Request, exc: Exception):
 
 
 app.include_router(public.router)
+app.include_router(chat.router)
 app.include_router(admin.router)
 
 

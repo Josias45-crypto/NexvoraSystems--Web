@@ -8,28 +8,13 @@ from ..audit import audit
 from ..auth import COOKIE_NAME, create_session, verify_credentials
 from ..config import get_settings
 from ..database import get_db
-from ..quote import calcular_rango
+from ..quote_service import QuoteError, estimar, setting_map
 from ..security import CSRF_COOKIE, client_ip, login_guard, rate_limit
 
 router = APIRouter(prefix="/api")
 
 # Prefijos de Setting que se exponen en la web pública.
 PUBLIC_PREFIXES = ("empresa_", "contacto_", "horario_", "fundador_", "texto_")
-
-
-def setting_map(db: Session) -> dict[str, str]:
-    return {x.clave: x.valor for x in db.scalars(select(m.Setting))}
-
-
-def _as_bool(v: str | None) -> bool:
-    return (v or "").strip().lower() in ("1", "true", "si", "sí", "yes")
-
-
-def _as_float(v: str | None, default: float) -> float:
-    try:
-        return float(v) if v not in (None, "") else default
-    except ValueError:
-        return default
 
 
 @router.get("/health")
@@ -129,57 +114,10 @@ def _quote_limit(request: Request) -> None:
 
 @router.post("/quote/estimate", response_model=s.QuoteOut, dependencies=[Depends(_quote_limit)])
 def quote_estimate(body: s.QuoteIn, db: Session = Depends(get_db)):
-    servicio = db.scalars(
-        select(m.Service).where(m.Service.slug == body.servicio, m.Service.activo.is_(True))
-    ).first()
-    if servicio is None:
-        raise HTTPException(404, "Servicio no encontrado")
-    if servicio.precio_unico is None:
-        raise HTTPException(422, "Este servicio no tiene precio base para cotizar")
-
-    if isinstance(body.complejidad, int) or str(body.complejidad).isdigit():
-        nivel = db.get(m.ComplexityLevel, int(body.complejidad))
-    else:
-        nivel = db.scalars(
-            select(m.ComplexityLevel).where(func.lower(m.ComplexityLevel.nombre) == str(body.complejidad).lower())
-        ).first()
-    if nivel is None:
-        raise HTTPException(404, "Nivel de complejidad no encontrado")
-
-    ids = list(dict.fromkeys(body.extras))
-    extras = db.scalars(select(m.Extra).where(m.Extra.id.in_(ids))).all() if ids else []
-    if len(extras) != len(ids):
-        raise HTTPException(404, "Algún extra no existe")
-    for e in extras:
-        if e.servicios and servicio not in e.servicios:
-            raise HTTPException(422, f"El extra '{e.nombre}' no aplica a {servicio.nombre}")
-
-    cfg = setting_map(db)
-    porcentaje = _as_float(cfg.get("rango_porcentaje"), 15)
-    rango = calcular_rango(servicio.precio_unico, [e.precio for e in extras], nivel.multiplicador, porcentaje)
-
-    lanzamiento = None
-    if _as_bool(cfg.get("precio_lanzamiento_activo")):
-        desc = _as_float(cfg.get("precio_lanzamiento_descuento"), 0)
-        f = 1 - desc / 100
-        r2 = calcular_rango(servicio.precio_unico * f, [e.precio * f for e in extras], nivel.multiplicador, porcentaje)
-        lanzamiento = {"descuento": desc, "estimado": r2.estimado, "minimo": r2.minimo, "maximo": r2.maximo}
-
-    return s.QuoteOut(
-        servicio=servicio.nombre,
-        complejidad=nivel.nombre,
-        multiplicador=nivel.multiplicador,
-        base=servicio.precio_unico,
-        extras_total=sum(e.precio for e in extras),
-        porcentaje=porcentaje,
-        estimado=rango.estimado,
-        minimo=rango.minimo,
-        maximo=rango.maximo,
-        precio_mensual=servicio.precio_mensual,
-        nota_precio=servicio.nota_precio,
-        lanzamiento=lanzamiento,
-        aviso="Rango aproximado. El precio final se define en la reunión de diagnóstico gratuita.",
-    )
+    try:
+        return estimar(db, body.servicio, body.extras, body.complejidad)
+    except QuoteError as e:
+        raise HTTPException(e.status, str(e))
 
 
 # --- Auth admin ---

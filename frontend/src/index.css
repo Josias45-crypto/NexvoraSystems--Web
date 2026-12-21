@@ -147,3 +147,27 @@
 .prose-nx code {
   @apply rounded bg-mist px-1.5 py-0.5 text-[0.9em];
 }
+
+/* Mensajes del asistente (chat) */
+.chat-md {
+  @apply text-[15px] leading-relaxed;
+}
+.chat-md > * + * {
+  @apply mt-2;
+}
+.chat-md a {
+  @apply font-medium text-brand underline underline-offset-2;
+}
+.chat-md ul {
+  @apply list-disc space-y-1 pl-5 marker:text-cyan;
+}
+.chat-md ol {
+  @apply list-decimal space-y-1 pl-5;
+}
+.chat-md h2,
+.chat-md h3 {
+  @apply font-bold;
+}
+.chat-md img {
+  display: none;
+}

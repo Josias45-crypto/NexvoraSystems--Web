@@ -3,8 +3,8 @@ import { Mail, MessageCircle, Phone, Trash2 } from 'lucide-react'
 import { del, get, patch } from '../api.js'
 import { Async, Badge, Btn, Field, Modal, PageHeader, Select, fechaHora, useLoad, useUi } from '../ui.jsx'
 
-const ESTADOS = ['pendiente', 'confirmada', 'completada', 'cancelada']
-const TONO = { pendiente: 'amber', confirmada: 'blue', completada: 'green', cancelada: 'red' }
+const ESTADOS = ['pendiente_agendar', 'pendiente', 'confirmada', 'completada', 'cancelada']
+const TONO = { pendiente_agendar: 'amber', pendiente: 'amber', confirmada: 'blue', completada: 'green', cancelada: 'red' }
 
 export function waCliente(celular, mensaje) {
   let n = String(celular).replace(/\D/g, '')
@@ -47,7 +47,7 @@ function Detalle({ cita, servicios, onClose, onChanged }) {
   return (
     <Modal title={`Cita de ${cita.nombre}`} onClose={onClose} wide>
       <dl className="grid gap-4 sm:grid-cols-2">
-        {fila('Fecha y hora', fechaHora(cita.fecha_hora))}
+        {fila('Fecha y hora', fechaHora(cita.fecha_hora) || 'Pendiente de agendar')}
         {fila('Negocio', cita.negocio)}
         {fila('Celular', cita.celular)}
         {fila('Correo', cita.correo)}
@@ -59,7 +59,7 @@ function Detalle({ cita, servicios, onClose, onChanged }) {
       <div className="mt-6 grid gap-4 border-t border-line pt-5 sm:grid-cols-[1fr_auto] sm:items-end">
         <Field label="Estado">
           <Select value={estado} onChange={(e) => setEstado(e.target.value)}>
-            {ESTADOS.map((e) => <option key={e} value={e}>{e}</option>)}
+            {ESTADOS.map((e) => <option key={e} value={e}>{e.replace('_', ' ')}</option>)}
           </Select>
         </Field>
         <Btn onClick={guardar} loading={guardando} disabled={estado === cita.estado}>Guardar estado</Btn>
@@ -98,13 +98,13 @@ export default function Appointments() {
                   return (
                     <button key={e} type="button" role="tab" aria-selected={filtro === e} onClick={() => setFiltro(e)}
                       className={`rounded-full border px-4 py-2 text-sm font-semibold capitalize transition ${filtro === e ? 'border-brand bg-brand text-white' : 'border-line bg-white hover:bg-mist'}`}>
-                      {e} ({n})
+                      {e.replace('_', ' ')} ({n})
                     </button>
                   )
                 })}
               </div>
               {lista.length === 0 ? (
-                <div className="card p-8 text-center text-muted">No hay citas {filtro !== 'todas' && `con estado "${filtro}"`}.</div>
+                <div className="card p-8 text-center text-muted">No hay citas {filtro !== 'todas' && `con estado "${filtro.replace('_', ' ')}"`}.</div>
               ) : (
                 <ul className="space-y-3">
                   {lista.map((c) => (
@@ -112,10 +112,10 @@ export default function Appointments() {
                       <button type="button" onClick={() => setSel(c)} className="card card-hover flex w-full items-center justify-between gap-3 p-4 text-left">
                         <div className="min-w-0">
                           <p className="truncate font-bold">{c.nombre}{c.negocio && <span className="font-normal text-muted"> · {c.negocio}</span>}</p>
-                          <p className="text-sm text-muted">{fechaHora(c.fecha_hora)} · {c.celular}</p>
+                          <p className="text-sm text-muted">{fechaHora(c.fecha_hora) || 'Sin horario (pendiente de agendar)'} · {c.celular}</p>
                           {c.rango_estimado && <p className="text-sm text-muted">Rango: {c.rango_estimado}</p>}
                         </div>
-                        <Badge tone={TONO[c.estado]}>{c.estado}</Badge>
+                        <Badge tone={TONO[c.estado]}>{c.estado.replace('_', ' ')}</Badge>
                       </button>
                     </li>
                   ))}

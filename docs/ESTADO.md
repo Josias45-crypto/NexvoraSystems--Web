@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-**Fase actual:** 3 completada → siguiente: **Fase 4 (chat IA)**.
+**Fase actual:** 4 completada → siguiente: **Fase 5 (agenda + Telegram)**.
 Última actualización: 2026-12-21.
 
 ## Hecho
@@ -30,6 +30,27 @@
   - Todo el contenido viene de la API; SEO por página (title, description, OG, canonical), `lang="es-PE"`, favicon/og-image desde el logo.
   - Proxy de Vite: `/api` y `/uploads` → `localhost:8000` (configurable con `VITE_BACKEND_URL`).
 
+### Fase 4 — Chat con IA
+- Backend: `app/chat.py` (prompt dinámico desde la BD, cliente OpenRouter con timeout y 1 reintento, herramientas), `routers/chat.py`,
+  `app/quote_service.py` (cotización contra la BD extraída de `public.py`; la fórmula sigue solo en `quote.py`).
+  - `GET /api/chat/welcome` (bienvenida generada: setting `chat_bienvenida` si existe; si no, se compone con empresa y servicios activos).
+  - `POST /api/chat/message` `{session_id, mensaje, historial}` → `{respuesta, lead_guardado, limite}`. Errores del proveedor → 503 con
+    mensaje "intenta de nuevo o escríbenos por WhatsApp" (detalle solo en el log, sin la clave).
+  - Tool calling: `calcular_cotizacion(servicio_slug, extras[], complejidad)` (solo devuelve mínimo–máximo de `quote.py`; argumentos validados,
+    campos extra rechazados) y `guardar_lead(nombre, celular, negocio, necesidad, correo?, servicio_slug?, extras?, complejidad?)` →
+    `Appointment` con estado `pendiente_agendar`, `fecha_hora` nula, `resumen_chat` y `rango_estimado` calculado por el servidor. Mismo celular
+    pendiente → se actualiza, no se duplica. Audita `lead_chat`.
+  - Prompt: reglas fijas + `reglas_bot` + settings en lista blanca (`empresa_/contacto_/horario_/fundador_`, rango y promo) + servicios, extras,
+    complejidad y conocimiento activos. Nunca claves, JWT ni datos de citas. Historial del cliente solo `user`/`assistant`.
+  - Límites: 1000 car./mensaje, 20 mensajes/10 min por IP (429), 40 mensajes por conversación (historial + contador de sesión en el servidor;
+    al llegar responde sugiriendo WhatsApp con `limite: true`, sin llamar al modelo).
+  - Migración 0004: `appointments.fecha_hora` nullable. `.env` se lee de `backend/.env` y del `.env` de la raíz.
+- Frontend: `<ChatWidget/>` (burbuja sobre el botón de WhatsApp, panel, Markdown sanitizado, "escribiendo…", error de red con Reintentar,
+  reiniciar, botón WhatsApp siempre visible, `role="log"` + `aria-live`, foco y Escape). Sesión e historial en `sessionStorage`.
+  Panel admin: estado `pendiente agendar` en Citas e Inicio.
+- Tests: 104 (16 nuevos de chat con OpenRouter simulado: cotización sin números inventados, lead, rate limit, tope de mensajes, fallos del proveedor).
+- `pip-audit` y `npm audit`: sin vulnerabilidades. `npm run build` OK.
+
 ### Fase 3 — Panel admin + seguridad
 - Panel en `frontend/src/admin` (ruta `/admin`, cargado con `lazy`, chunk aparte de ~78 KB). Secciones: Inicio, Citas, Textos de la web
   (por sección; listas como filas con agregar/quitar/reordenar, sin mostrar `|`), Servicios (con imágenes), Extras y complejidad,
@@ -41,6 +62,14 @@
 - Alembic: migraciones 0001–0003 aplicadas al arrancar; las BD creadas en fases 1–2 se estampan automáticamente. Se eliminó el parche `_add_missing_columns`.
 - Tests: 88 (11 de cotización + 77 de seguridad: rutas admin sin sesión → 401, login/bloqueo, CSRF, subida falsa, SQLi/XSS, cabeceras, CORS, auditoría).
 - `pip-audit`: sin vulnerabilidades. `npm audit`: 0 vulnerabilidades.
+
+## Decisiones / supuestos de la fase 4
+- El bot NO ofrece horarios ni dice que la cita quedó agendada: promete que el equipo contactará para coordinar (la agenda es la fase 5).
+- Rate limit y contador de sesión en memoria (como en fase 3). El tope de 40 mensajes cuenta 20 mensajes del cliente por sesión en 24 h.
+- El prompt mide ~10 000 caracteres (~3 000 tokens) con el seed; crece con el conocimiento que agregues en el panel.
+- Para el modelo, `OPENROUTER_MODEL` (env) tiene prioridad sobre el setting `openrouter_model`. Debe soportar tool calling.
+- No hay UI en el panel para `chat_bienvenida` (se puede crear el setting por la API de settings); sin él, la bienvenida se compone sola.
+- Las imágenes en las respuestas del bot se ocultan (CSP + CSS); los enlaces se abren en pestaña nueva.
 
 ## Decisiones / supuestos de la fase 3
 - Rate limit y bloqueo en memoria (un solo proceso/worker; se reinician al reiniciar). Suficiente para el servidor casero; con varios workers habría que moverlo a la BD.
@@ -77,7 +106,7 @@
 - Uploads: solo PNG, JPEG, WEBP, GIF (SVG excluido por seguridad), máx. 5 MB.
 
 ## Sigue
-- Fase 4: chat IA en `<ChatWidget/>`. Fase 4: chat IA. Fase 5: agenda + Telegram. Fase 6: Docker + despliegue.
+- Fase 5: agenda (horarios libres, citas públicas con `rate_limit`, el bot ofrece horarios y confirma) + aviso a Telegram (incluir leads `pendiente_agendar`). Fase 6: Docker + despliegue.
 
 ## Pendientes / ideas
 - Endpoint público de horarios libres y de creación de cita (fase 5).

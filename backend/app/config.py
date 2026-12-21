@@ -4,11 +4,13 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+ROOT_DIR = BACKEND_DIR.parent
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore"
+        # backend/.env tiene prioridad sobre el .env de la raíz del repo (ambos ignorados por git).
+        env_file=(ROOT_DIR / ".env", BACKEND_DIR / ".env"), env_file_encoding="utf-8", extra="ignore"
     )
 
     # development | production
@@ -39,6 +41,11 @@ class Settings(BaseSettings):
     LOGIN_BLOQUEO_MIN: int = 15
     # Límite de cotizaciones públicas por IP y minuto.
     QUOTE_RATE_POR_MIN: int = 30
+    # Chat IA: mensajes por IP en la ventana, tope de mensajes por conversación y timeout de OpenRouter.
+    CHAT_RATE_MAX: int = 20
+    CHAT_RATE_VENTANA_MIN: int = 10
+    CHAT_MAX_MENSAJES: int = 40
+    CHAT_TIMEOUT_SEG: int = 40
 
     @property
     def is_production(self) -> bool:
