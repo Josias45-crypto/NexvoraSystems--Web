@@ -51,7 +51,8 @@ Frontend (desde `frontend/`, con el backend corriendo en :8000):
 ```bash
 npm install
 npm run dev     # http://localhost:5173 (proxy de /api y /uploads)
-npm run build
+npm run build   # vite build + pre-renderizado (necesita la API corriendo; ver README)
+npm run test:seo  # verifica dist/ (tras el build, con la API corriendo)
 ```
 
 ## Reglas de seguridad (obligatorias en todas las fases)
@@ -69,5 +70,5 @@ npm run build
 - **Auditoría**: logins (ok/fallido) y cada cambio del admin se registran con `audit()` (quién, qué, cuándo, IP). Todo CRUD nuevo debe pasar por `crud_router` o llamar a `audit()`.
 - **Esquema de BD**: cambios solo con migración Alembic.
 - **Dependencias**: correr `pip-audit` y `npm audit` al terminar cada fase y corregir lo crítico.
-- `/admin` lleva `noindex` (meta + `X-Robots-Tag` + `robots.txt`) y no va en el sitemap.
+- `/admin` lleva `noindex` (meta + `X-Robots-Tag` + `robots.txt`) y no va en el sitemap. El sitemap lo genera el pre-renderizado (`frontend/scripts/prerender.mjs`); no hay sitemap estático.
 - **Tests de seguridad** (`backend/tests/test_security.py`) deben seguir pasando; ampliarlos al agregar endpoints.

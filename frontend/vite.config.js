@@ -45,6 +45,8 @@ const cspMeta = {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), cspMeta],
+  // Sin fuentes/imágenes en base64 dentro del CSS: la CSP (font-src 'self', img-src 'self' data:) las bloquearía.
+  build: { assetsInlineLimit: 0 },
   server: { port: 5173, proxy },
   preview: { proxy, headers: securityHeaders },
 })

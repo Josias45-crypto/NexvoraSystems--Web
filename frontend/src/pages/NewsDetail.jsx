@@ -2,6 +2,8 @@ import { Link, useParams } from 'react-router-dom'
 import Markdown from '../components/Markdown.jsx'
 import { ArrowLeft } from 'lucide-react'
 import Seo from '../components/Seo.jsx'
+import { articulo } from '../lib/jsonld.js'
+import { useSite } from '../lib/site.jsx'
 import Reveal from '../components/Reveal.jsx'
 import CtaBanner from '../components/CtaBanner.jsx'
 import { PageLoading, ErrorState } from '../components/States.jsx'
@@ -12,6 +14,7 @@ import { fecha } from '../lib/format.js'
 export default function NewsDetail() {
   const { slug } = useParams()
   const { data: p, error, loading } = useApi(`/api/public/posts/${slug}`)
+  const { site } = useSite()
 
   if (loading) return <PageLoading />
   if (error?.status === 404) return <NotFound />
@@ -19,7 +22,7 @@ export default function NewsDetail() {
 
   return (
     <>
-      <Seo title={p.titulo} description={p.resumen} image={p.imagen_url} type="article" />
+      <Seo title={p.titulo} description={p.resumen} image={p.imagen_url} type="article" jsonLd={articulo(p, site)} />
       <article>
         <header className="relative overflow-hidden border-b border-line bg-mist">
           <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -41,7 +44,7 @@ export default function NewsDetail() {
         </header>
         <div className="container-nx max-w-3xl py-12 sm:py-16">
           {p.imagen_url && (
-            <img src={p.imagen_url} alt="" className="mb-10 w-full rounded-2xl border border-line object-cover" />
+            <img src={p.imagen_url} alt={`Imagen de la novedad: ${p.titulo}`} className="mb-10 w-full rounded-2xl border border-line object-cover" />
           )}
           <div className="prose-nx">
             <Markdown>{p.contenido}</Markdown>

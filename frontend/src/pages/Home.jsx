@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, CheckCircle2, Bot } from 'lucide-react'
 import Seo from '../components/Seo.jsx'
+import { negocioLocal } from '../lib/jsonld.js'
 import Reveal from '../components/Reveal.jsx'
 import SectionHeading from '../components/SectionHeading.jsx'
 import ServiceCard from '../components/ServiceCard.jsx'
@@ -276,11 +277,11 @@ function LatestNews() {
 }
 
 export default function Home() {
-  const { t, error } = useSite()
+  const { site, t, error, loading } = useSite()
   if (error) return <ErrorState />
   return (
     <>
-      <Seo title={t.seo_titulo_inicio} description={t.seo_inicio} />
+      <Seo title={t.seo_titulo_inicio} description={t.seo_inicio} jsonLd={loading ? undefined : negocioLocal(site)} />
       <Hero />
       <Problems />
       <ServicesSummary />

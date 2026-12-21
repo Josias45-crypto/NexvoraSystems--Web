@@ -1,6 +1,7 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Check, Clock, PlusCircle, Wallet, Info } from 'lucide-react'
 import Seo from '../components/Seo.jsx'
+import { servicio as servicioLd } from '../lib/jsonld.js'
 import Reveal from '../components/Reveal.jsx'
 import CtaBanner from '../components/CtaBanner.jsx'
 import WhatsAppIcon from '../components/WhatsAppIcon.jsx'
@@ -69,7 +70,7 @@ export function ExtrasList({ extras, nota }) {
 
 export default function ServiceDetail() {
   const { slug } = useParams()
-  const { t, wa } = useSite()
+  const { t, wa, site } = useSite()
   const { data: s, error, loading } = useApi(`/api/public/services/${slug}`)
 
   if (slug === 'vendemas') return <Navigate to="/productos/vendemas" replace />
@@ -83,7 +84,7 @@ export default function ServiceDetail() {
 
   return (
     <>
-      <Seo title={s.nombre} description={`${s.descripcion} Desde ${soles(s.precio_unico)}.`} />
+      <Seo title={s.nombre} description={`${s.descripcion} Desde ${soles(s.precio_unico)}.`} jsonLd={servicioLd(s, site)} />
       <section className="relative overflow-hidden border-b border-line bg-mist">
         <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="container-nx relative py-12 sm:py-16">

@@ -1,9 +1,20 @@
 # Estado del proyecto
 
-**Fase actual:** 5 completada → siguiente: **Fase 6 (Docker + despliegue)**.
+**Fase actual:** 5.5 completada → siguiente: **Fase 6 (Docker + despliegue)**.
 Última actualización: 2026-12-21.
 
 ## Hecho
+### Fase 5.5 — SEO y pre-renderizado
+- `frontend/scripts/prerender.mjs` (corre dentro de `npm run build`): levanta un servidor local con `dist/` + proxy al backend, visita 13 rutas con Playwright (rutas de servicios y novedades leídas de la API), guarda el HTML en `dist/<ruta>/index.html`, copia la SPA vacía a `dist/200.html` y escribe `dist/sitemap.xml`. Falla con mensaje claro si la API no está accesible (`BACKEND_URL`) o si una ruta no renderiza. `SKIP_PRERENDER=1` / `npm run build:spa` lo omiten.
+- Hidratación: `main.jsx` usa `hydrateRoot` solo si el HTML es de esa misma ruta; los datos de la API van en `#nx-preload` (JSON, compatible con la CSP) y se revalidan una vez al cargar. El prerender inserta `<!-- -->` entre nodos de texto contiguos (si no, React da error #418).
+- SEO: canonical/OG con `SITE_URL`; `<meta robots>` (404 con `noindex`); JSON-LD `LocalBusiness` / `Service` / `BlogPosting` (`src/lib/jsonld.js`); `robots.txt` (permite todo salvo `/admin` y `/api`, + `Sitemap:`).
+- Textos: migración 0006 (y seed) con cobertura "presencial en Huánuco y Tocache, online en todo el Perú" en etiqueta del hero, footer y títulos/descripciones SEO; solo reemplaza valores que sigan siendo los originales del seed. "Nosotros" ya lo decía en su introducción.
+- Imágenes: `alt` descriptivo y `loading="lazy"` en todas salvo la principal de cada página (portada de VendeMas y de la novedad); cubierto por test.
+- Correcciones al paso: `assetsInlineLimit: 0` (una fuente base64 incrustada la bloqueaba la CSP `font-src 'self'`); `fecha()` fija UTC→`America/Lima` para que el HTML y el navegador (cualquier zona horaria) muestren la misma fecha.
+- Pruebas: `npm run test:seo` (`scripts/verify-seo.test.mjs`, 10 pruebas): HTML de `/`, un servicio y una novedad con texto real y JSON-LD válido, todas las rutas con contenido y canonical, sitemap = rutas reales, robots, hidratación sin errores ni advertencias de consola (también con `TZ=Asia/Tokyo`), chat interactivo tras hidratar, navegación SPA, alt/lazy. pytest: 155 OK.
+- Lighthouse (móvil, build servido en local con `npm run serve:dist`): inicio y `/servicios/bot-ia` → Rendimiento 100, SEO 100, Accesibilidad 100, Buenas prácticas 100 (LCP 1.1–1.2 s, CLS 0). Medido sin compresión ni CDN: producción detrás de Cloudflare debería igualar o mejorar.
+- Playwright agregado como devDependency (`npx playwright install chromium` la primera vez). `npm audit`: 0.
+
 ### Fase 5 — Agenda + Telegram
 - `app/agenda.py`: horarios libres (Availability − citas `confirmada`, por solapamiento), agrupados por día; hora de Perú (`America/Lima`); no ofrece lo que empieza en <1 h; reserva hasta 30 días; "N días hábiles" = días con algún horario libre.
 - Chat: tools `consultar_horarios(dias=5)` (máx. 8, hasta 3 por día repartidos mañana/tarde) y `confirmar_cita(fecha_hora)`. El lead se liga a la conversación con `appointments.session_id` (migración 0005); `confirmar_cita` solo toca el lead de esa sesión y solo acepta horarios de la lista libre. Prompt y regla `reglas_bot` "Flujo de conversación" actualizados (la migración 0005 reemplaza el texto viejo del seed solo si no fue editado; en BD nuevas ya viene del seed).
@@ -79,6 +90,13 @@
 - Alembic: migraciones 0001–0003 aplicadas al arrancar; las BD creadas en fases 1–2 se estampan automáticamente. Se eliminó el parche `_add_missing_columns`.
 - Tests: 88 (11 de cotización + 77 de seguridad: rutas admin sin sesión → 401, login/bloqueo, CSRF, subida falsa, SQLi/XSS, cabeceras, CORS, auditoría).
 - `pip-audit`: sin vulnerabilidades. `npm audit`: 0 vulnerabilidades.
+
+## Decisiones / supuestos de la fase 5.5
+- El HTML pre-renderizado es una foto del contenido al momento del build: tras editar servicios/textos/novedades en el panel hay que volver a correr `npm run build` para actualizar HTML y sitemap (fase 6: automatizarlo, p. ej. un job o script de despliegue). Mientras tanto la SPA revalida contra la API al cargar y las novedades nuevas funcionan por el respaldo `200.html`.
+- `/novedades?pagina=N` no se pre-renderiza (solo la primera página); `/admin` no se pre-renderiza ni va en el sitemap.
+- Las novedades no tienen autor propio: el JSON-LD `BlogPosting` firma la empresa (Organization). No se inventaron dirección exacta, coordenadas ni redes (`sameAs`); el teléfono sale del WhatsApp configurado.
+- `legacy/sitemap.xml` es de la web antigua y no se sirve; el nuevo se genera en cada build. Para Search Console: enviar `https://nexvoraperu.com/sitemap.xml`.
+- En el servidor web (fase 6) servir con `try_files $uri $uri/index.html /200.html`, replicar la CSP de `vite.config.js` y no cachear `index.html` por mucho tiempo.
 
 ## Decisiones / supuestos de la fase 5
 - Las fechas de citas son hora local de Perú sin zona (naive); si el cliente de la API manda zona, se convierte a Lima.

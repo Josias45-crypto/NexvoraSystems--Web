@@ -5,7 +5,7 @@ import Seo from '../components/Seo.jsx'
 export default function NotFound() {
   return (
     <>
-      <Seo title="Página no encontrada" description="La página que buscas no existe o fue movida." />
+      <Seo title="Página no encontrada" description="La página que buscas no existe o fue movida." noindex />
       <section className="container-nx flex flex-col items-center py-24 text-center sm:py-32">
         <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-brand/10 to-cyan/15 text-brand">
           <Compass className="h-8 w-8" aria-hidden="true" />

@@ -6,9 +6,11 @@ export function soles(n) {
 
 export function fecha(iso) {
   if (!iso) return ''
-  const d = new Date(iso)
+  // La API manda la fecha en UTC sin zona; se fija UTC y zona de Perú para que el HTML pre-renderizado
+  // y el navegador del visitante (cualquier zona horaria) muestren lo mismo.
+  const d = new Date(/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? iso : `${iso}Z`)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' })
+  return d.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Lima' })
 }
 
 /**

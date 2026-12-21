@@ -69,7 +69,9 @@ SETTINGS = {
     ),
     # --- Textos de la web pública (texto_*) ---
     # Listas: un elemento por línea; los campos de cada elemento se separan con " | ".
-    "texto_hero_etiqueta": "Software e inteligencia artificial para negocios del Perú",
+    "texto_hero_etiqueta": (
+        'Software e IA para negocios en Huánuco, Tocache y todo el Perú'
+    ),
     "texto_hero_titulo": "Asistentes de IA que atienden, venden y agendan por ti, 24/7",
     "texto_hero_subtitulo": (
         "Mientras tú te enfocas en tu negocio, tu asistente responde a tus clientes, toma sus datos y "
@@ -178,28 +180,30 @@ SETTINGS = {
         "Cuéntanos qué necesitas y te respondemos por WhatsApp. El diagnóstico es gratis y sin compromiso."
     ),
     "texto_whatsapp_mensaje": "Hola Nexvora Systems, quiero agendar mi diagnóstico gratis.",
-    "texto_footer": "Asistentes de IA, automatizaciones y software a medida para negocios del Perú.",
+    "texto_footer": (
+        'Asistentes de IA, automatizaciones y software a medida. Atendemos presencial en Huánuco y Tocache, y online en todo el Perú.'
+    ),
     # SEO (title y description por página)
-    "texto_seo_titulo_inicio": "Asistentes de IA y software a medida en Huánuco",
+    "texto_seo_titulo_inicio": (
+        'Desarrollo de software y asistentes de IA en Huánuco y todo el Perú'
+    ),
     "texto_seo_titulo_vendemas": "VendeMas, sistema de ventas para boticas y tiendas",
     "texto_seo_inicio": (
-        "Asistentes de IA que atienden, venden y agendan por ti 24/7, automatizaciones y software a "
-        "medida para negocios en Huánuco y todo el Perú. Agenda tu diagnóstico gratis."
+        'Software a medida, bots de WhatsApp y asistentes de IA que atienden y agendan por tu negocio 24/7. Atención presencial en Huánuco y Tocache, y online en todo el Perú. Diagnóstico gratis.'
     ),
     "texto_seo_servicios": (
-        "Bots de IA, automatizaciones, landing pages, webs corporativas y sistemas a medida con precios "
-        "claros desde el inicio. Nexvora Systems, Huánuco."
+        'Bots de IA y WhatsApp, automatizaciones, landing pages, webs corporativas y sistemas a medida con precios claros desde el inicio. Presencial en Huánuco y Tocache; online en todo el Perú.'
     ),
     "texto_seo_vendemas": (
         "VendeMas, sistema de ventas para boticas y tiendas: inventario con alertas de vencimiento, cuadre "
         "de caja y reporte diario por WhatsApp."
     ),
     "texto_seo_nosotros": (
-        "Conoce Nexvora Systems, empresa de software de Huánuco, y a su fundador."
+        'Nexvora Systems es una empresa de software de Huánuco: atendemos presencial en Huánuco y Tocache y de forma remota en todo el Perú. Conoce a su fundador.'
     ),
     "texto_seo_novedades": "Novedades, lanzamientos y guías de Nexvora Systems.",
     "texto_seo_contacto": (
-        "Escríbenos por WhatsApp y agenda tu diagnóstico gratis. Nexvora Systems, Huánuco, Perú."
+        'Escríbenos por WhatsApp y agenda tu diagnóstico gratis. Nexvora Systems, Huánuco: atención presencial en Huánuco y Tocache, y online en todo el Perú.'
     ),
 }
 

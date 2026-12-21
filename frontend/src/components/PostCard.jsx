@@ -9,8 +9,9 @@ export default function PostCard({ p }) {
         {p.imagen_url ? (
           <img
             src={p.imagen_url}
-            alt=""
+            alt={`Portada de la novedad: ${p.titulo}`}
             loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
           />
         ) : (
