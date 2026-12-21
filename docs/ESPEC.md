@@ -91,7 +91,7 @@ Ver "Reglas de seguridad" en `CLAUDE.md`. Resumen: ORM parametrizado; Pydantic e
 Nexvora Systems, empresa de software en Huánuco, Perú. Atiende pequeños y medianos negocios en Huánuco/Tocache (presencial) y todo el Perú (online). Enfoque: asistentes de IA que atienden, venden y agendan 24/7, automatizaciones y software a medida. Diferencial: soluciones a medida, sin plantillas, con IA integrada y soporte continuo.
 
 ### Fundador
-Josias, fundador y CEO. Desarrollador de software autodidacta. Experiencia como técnico de TI y desarrollador de automatizaciones en una empresa minera, y como programador en Grupo Almerco. Estudia Ingeniería de Software con IA en SENATI. Stack: Python, FastAPI, React, Node.js, integración de IA.
+Josias, fundador y CEO. Estudia Ingeniería de Software con Inteligencia Artificial. Ha construido software para empresas mineras y asistentes de IA para pequeños negocios. Stack: Python, FastAPI, React, Node.js, integración de IA.
 
 ### Contacto y horario
 - Celular/WhatsApp 929 201 444 · correo nexvorassystems@gmail.com · Huánuco, Perú.
@@ -101,15 +101,15 @@ Josias, fundador y CEO. Desarrollador de software autodidacta. Experiencia como 
 ### Servicios (precio = versión básica; extras aparte)
 | Servicio | Precio | Básico incluye |
 |---|---|---|
-| Bot / Asistente de IA (WhatsApp, Telegram o web) | S/2,200 único + S/490/mes | Responde preguntas frecuentes, toma datos de clientes, 1 canal |
-| Automatización | S/2,400 único + S/180/mes mantenimiento | 1 flujo (recordatorios, reportes o registro de ventas en Excel/Sheets) |
-| Landing page | S/1,200 | 1 página, diseño a medida, botón de WhatsApp, responsive |
-| Web corporativa | S/2,500 + S/300/año hosting y dominio | Hasta 5 secciones |
-| Sistema a medida | desde S/6,500 + S/250/mes soporte | Inventario, personal, citas, ventas, según requerimiento |
-| VendeMas (POS boticas y tiendas) | S/1,500 único **o** S/119/mes | 4 métodos de pago, inventario con alertas de vencimiento, cuadre de caja, reporte nocturno por WhatsApp, panel de administración |
+| Bot / Asistente de IA (WhatsApp, Telegram o web) | S/1,800 único + S/450/mes | Responde preguntas frecuentes, toma datos de clientes, 1 canal |
+| Automatización | S/2,000 único + S/150/mes mantenimiento | 1 flujo (recordatorios, reportes o registro de ventas en Excel/Sheets) |
+| Landing page | S/950 | 1 página, diseño a medida, botón de WhatsApp, responsive |
+| Web corporativa | S/1,800 + S/250/año hosting y dominio | Hasta 5 secciones |
+| Sistema a medida | desde S/5,000 + S/200/mes soporte | Inventario, personal, citas, ventas, según requerimiento |
+| VendeMas (POS boticas y tiendas) | S/1,200 único **o** S/99/mes | 4 métodos de pago, inventario con alertas de vencimiento, cuadre de caja, reporte nocturno por WhatsApp, panel de administración |
 
 ### Extras
-Integración API oficial WhatsApp S/500 · Pasarela de pagos (Yape/Izipay/Mercado Pago) S/650 · Panel de administración S/1,000 · Agenda/citas S/400 · Reportes automáticos S/300 · Capacitación S/200.
+Integración API oficial WhatsApp S/400 · Pasarela de pagos (Yape/Izipay/Mercado Pago) S/500 · Panel de administración S/800 · Agenda/citas S/300 · Reportes automáticos S/250 · Capacitación S/150.
 Los mensajes de la API de WhatsApp (cobro de Meta) se facturan aparte.
 
 ### Complejidad
@@ -143,3 +143,8 @@ El precio final y el comprobante se confirman en la reunión.
 - Flujo (fase 4, sin agenda): saludar → entender el negocio y el problema → explicar cómo Nexvora lo resuelve y el beneficio (tiempo, ventas, orden) → dar rango aproximado con la fórmula → aclarar que el precio final se define en la reunión → proponer reunión gratis → pedir nombre, celular, negocio y necesidad (correo opcional) → llamar a guardar_lead y confirmar que el equipo contactará para coordinar horario. (Fase 5: ofrecer horarios libres → confirmar cita.)
 - Nunca dar precio cerrado. Si preguntan algo fuera de tema, responder breve y volver al objetivo.
 - Memoria solo durante la sesión del navegador.
+
+## Antiabuso del chat (fase 4.5)
+- Mensaje máx. 400 caracteres (esquema y `maxLength` del input). Por sesión: 20 mensajes/10 min y 40 por conversación; por IP: 3 conversaciones nuevas (`/api/chat/welcome`) cada 10 min.
+- `app/chat_filter.py` rechaza antes de OpenRouter: manipulación del bot, código/marcado/SQL e inputs repetitivos o sin sentido. Respuesta fija "Cuéntame en pocas palabras qué necesitas para tu negocio 🙂"; el intento se registra en el log (solo los primeros 80 caracteres).
+- Redis opcional (`REDIS_URL`): rate limit público compartido y caché de 2 min del prompt. Sin `REDIS_URL` todo es en memoria.

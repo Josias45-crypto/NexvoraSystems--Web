@@ -6,11 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from .. import schemas as s
+from ..chat_filter import RESPUESTA_FILTRO, revisar
 from ..chat import LLM, LLMError, bienvenida, get_llm, responder
 from ..config import get_settings
 from ..database import get_db
 from ..quote_service import setting_map
-from ..security import public_limiter, rate_limit
+from ..security import client_ip, public_limiter, rate_limit
 
 log = logging.getLogger("nexvora.chat")
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -26,7 +27,15 @@ def _llm(db: Session = Depends(get_db)) -> LLM:
 
 
 @router.get("/welcome", response_model=s.ChatWelcomeOut)
-def welcome(db: Session = Depends(get_db)):
+def welcome(request: Request, db: Session = Depends(get_db)):
+    # Tope de conversaciones nuevas por IP (la bienvenida marca el inicio de una conversación).
+    cfg = get_settings()
+    if not public_limiter.hit(f"chat-conv:{client_ip(request)}", cfg.CHAT_CONV_MAX, cfg.CHAT_CONV_VENTANA_MIN * 60):
+        return s.ChatWelcomeOut(
+            mensaje="Has iniciado varias conversaciones en poco tiempo. Espera unos minutos para empezar otra "
+            "o escríbenos por WhatsApp.",
+            limite=True,
+        )
     return s.ChatWelcomeOut(mensaje=bienvenida(db))
 
 
@@ -47,6 +56,8 @@ def mensaje(body: s.ChatIn, request: Request, db: Session = Depends(get_db), llm
     # (el historial lo controla el cliente, así que no basta por sí solo).
     if len(body.historial) + 1 > tope or not public_limiter.hit(f"chat-sesion:{body.session_id}", max(1, tope // 2), 86_400):
         return _limite(db)
+    if revisar(body.mensaje, client_ip(request)):  # antes de OpenRouter: no gasta tokens
+        return s.ChatOut(respuesta=RESPUESTA_FILTRO)
     try:
         texto, lead = responder(db, llm, [t.model_dump() for t in body.historial], body.mensaje, request)
     except LLMError:

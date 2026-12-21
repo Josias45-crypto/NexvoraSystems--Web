@@ -9,6 +9,7 @@ from collections import defaultdict, deque
 from fastapi import HTTPException, Request, status
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from . import cache
 from .config import get_settings
 
 CSRF_COOKIE = "nexvora_csrf"
@@ -74,6 +75,47 @@ class SlidingWindow:
                 self._events.pop(key, None)
 
 
+class RedisWindow(SlidingWindow):
+    """Misma interfaz que SlidingWindow; usa Redis si hay REDIS_URL y cae a memoria si no responde."""
+
+    def _zkey(self, key: str) -> str:
+        return f"nexvora:rl:{key}"
+
+    def hit(self, key: str, limit: int, window: float) -> bool:
+        r = cache.get_redis()
+        if r is None:
+            return super().hit(key, limit, window)
+        try:
+            now = time.time()
+            k = self._zkey(key)
+            pipe = r.pipeline()
+            pipe.zremrangebyscore(k, 0, now - window)
+            pipe.zcard(k)
+            _, n = pipe.execute()
+            if n >= limit:
+                return False
+            r.zadd(k, {f"{now}:{secrets.token_hex(4)}": now})
+            r.expire(k, int(window) + 1)
+            return True
+        except Exception as e:  # noqa: BLE001
+            cache.marcar_caido(e)
+            return super().hit(key, limit, window)
+
+    def reset(self, key: str | None = None) -> None:
+        super().reset(key)
+        r = cache.get_redis()
+        if r is None:
+            return
+        try:
+            if key is not None:
+                r.delete(self._zkey(key))
+            else:
+                for k in r.scan_iter("nexvora:rl:*"):
+                    r.delete(k)
+        except Exception as e:  # noqa: BLE001
+            cache.marcar_caido(e)
+
+
 class LoginGuard:
     """Fallos de login por IP: tras N fallos en la ventana, bloqueo temporal."""
 
@@ -109,7 +151,7 @@ class LoginGuard:
 
 
 login_guard = LoginGuard()
-public_limiter = SlidingWindow()
+public_limiter = RedisWindow()
 
 
 def rate_limit(nombre: str, limite: int, ventana_seg: int):

@@ -312,7 +312,7 @@ class ChatTurno(In):
 
 class ChatIn(In):
     session_id: Annotated[str, StringConstraints(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")]
-    mensaje: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1_000)]
+    mensaje: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
     historial: list[ChatTurno] = Field(default=[], max_length=60)
 
 
@@ -324,3 +324,4 @@ class ChatOut(BaseModel):
 
 class ChatWelcomeOut(BaseModel):
     mensaje: str
+    limite: bool = False

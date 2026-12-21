@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     CHAT_RATE_VENTANA_MIN: int = 10
     CHAT_MAX_MENSAJES: int = 40
     CHAT_TIMEOUT_SEG: int = 40
+    # Antiabuso: conversaciones nuevas (bienvenidas) por IP en la ventana.
+    CHAT_CONV_MAX: int = 3
+    CHAT_CONV_VENTANA_MIN: int = 10
+    # Redis opcional (rate limit + caché del prompt). Vacío = todo en memoria, como antes.
+    REDIS_URL: str = ""
+    PROMPT_CACHE_SEG: int = 120
 
     @property
     def is_production(self) -> bool:

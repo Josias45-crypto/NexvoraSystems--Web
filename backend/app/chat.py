@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from . import models as m
 from .audit import audit
+from .cache import cache_get, cache_set
 from .config import get_settings
 from .quote_service import QuoteError, estimar, setting_map
 from .schemas import Celular, In, Slug
@@ -89,6 +90,17 @@ class OpenRouterClient:
 # --- Prompt dinámico ---
 def _soles(n: int | None) -> str:
     return f"S/{n:,}" if n is not None else ""
+
+
+def system_prompt_cacheado(db: Session) -> str:
+    """Prompt con caché de PROMPT_CACHE_SEG (2 min) solo si hay Redis; sin Redis se arma siempre."""
+    clave = "system_prompt"
+    previo = cache_get(clave)
+    if previo:
+        return previo
+    texto = construir_system_prompt(db)
+    cache_set(clave, texto, get_settings().PROMPT_CACHE_SEG)
+    return texto
 
 
 def construir_system_prompt(db: Session) -> str:
@@ -343,7 +355,7 @@ def _resumen(historial: list[dict], mensaje: str) -> str:
 
 def responder(db: Session, llm: LLM, historial: list[dict], mensaje: str, request) -> tuple[str, bool]:
     """Devuelve (texto, lead_guardado). Lanza LLMError si el proveedor falla."""
-    messages: list[dict] = [{"role": "system", "content": construir_system_prompt(db)}]
+    messages: list[dict] = [{"role": "system", "content": system_prompt_cacheado(db)}]
     messages += [{"role": h["role"], "content": h["content"]} for h in historial[-MAX_HISTORIAL_PROMPT:]]
     messages.append({"role": "user", "content": mensaje})
     tools = herramientas(db)

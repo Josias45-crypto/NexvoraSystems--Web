@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-**Fase actual:** 4 completada → siguiente: **Fase 5 (agenda + Telegram)**.
+**Fase actual:** 4.5 completada → siguiente: **Fase 5 (agenda + Telegram)**.
 Última actualización: 2026-12-21.
 
 ## Hecho
@@ -42,7 +42,7 @@
     pendiente → se actualiza, no se duplica. Audita `lead_chat`.
   - Prompt: reglas fijas + `reglas_bot` + settings en lista blanca (`empresa_/contacto_/horario_/fundador_`, rango y promo) + servicios, extras,
     complejidad y conocimiento activos. Nunca claves, JWT ni datos de citas. Historial del cliente solo `user`/`assistant`.
-  - Límites: 1000 car./mensaje, 20 mensajes/10 min por IP (429), 40 mensajes por conversación (historial + contador de sesión en el servidor;
+  - Límites (ver 4.5 para los vigentes): 1000 car./mensaje, 20 mensajes/10 min por IP (429), 40 mensajes por conversación (historial + contador de sesión en el servidor;
     al llegar responde sugiriendo WhatsApp con `limite: true`, sin llamar al modelo).
   - Migración 0004: `appointments.fecha_hora` nullable. `.env` se lee de `backend/.env` y del `.env` de la raíz.
 - Frontend: `<ChatWidget/>` (burbuja sobre el botón de WhatsApp, panel, Markdown sanitizado, "escribiendo…", error de red con Reintentar,
@@ -50,6 +50,13 @@
   Panel admin: estado `pendiente agendar` en Citas e Inicio.
 - Tests: 104 (16 nuevos de chat con OpenRouter simulado: cotización sin números inventados, lead, rate limit, tope de mensajes, fallos del proveedor).
 - `pip-audit` y `npm audit`: sin vulnerabilidades. `npm run build` OK.
+
+### Fase 4.5 — Antiabuso, precios y textos
+- Chat: mensaje máx. 400 car. (backend + frontend); máx. 3 conversaciones nuevas por IP cada 10 min (`/api/chat/welcome` responde `limite: true` con mensaje de espera y el widget bloquea el input). Se mantienen 20 msgs/10 min y 40 por conversación.
+- `app/chat_filter.py`: rechaza sin llamar a OpenRouter manipulación del bot, código/HTML/SQL y repetición/sinsentido; respuesta genérica amable; log con IP y solo 80 caracteres. Regla "Seguridad" nueva en `reglas_bot`.
+- Redis **preparado, no activo**: `app/cache.py` + `RedisWindow` en `security.py` (rate limit público) y caché del system prompt 2 min (`PROMPT_CACHE_SEG`). Solo actúa con `REDIS_URL`; sin ella (o sin el paquete, o si Redis cae) usa memoria. El login guard sigue en memoria. **Fase 6: agregar el contenedor de Redis y `REDIS_URL=redis://redis:6379/0` en `.env`.**
+- Precios nuevos y textos de servicios/fundador reescritos en `seed.py` (sin SENATI ni "autodidacta"). El seed no sobrescribe datos existentes: en una BD ya sembrada correr `python seed.py --force` (pisa lo editado en el panel) o editar desde el panel. El simulador admin usa la BD, así que toma los precios nuevos tras el seed.
+- Tests: 127. `npm run build` OK, `npm audit` 0. `pip-audit`: solo `setuptools` del venv (no es dependencia).
 
 ### Fase 3 — Panel admin + seguridad
 - Panel en `frontend/src/admin` (ruta `/admin`, cargado con `lazy`, chunk aparte de ~78 KB). Secciones: Inicio, Citas, Textos de la web

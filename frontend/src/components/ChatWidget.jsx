@@ -10,7 +10,7 @@ import { useSite } from '../lib/site.jsx'
  * La salida del bot se muestra con <Markdown/> (sanitizado); nunca con dangerouslySetInnerHTML.
  */
 const KEY = 'nexvora_chat_v1'
-const MAX_MENSAJE = 1000
+const MAX_MENSAJE = 400
 const MAX_HISTORIAL = 38
 const FALLO = 'No pude responder en este momento. Intenta de nuevo o escríbenos por WhatsApp.'
 
@@ -58,8 +58,9 @@ export default function ChatWidget() {
     try {
       const r = await fetch('/api/chat/welcome', { headers: { Accept: 'application/json' } })
       if (!r.ok) throw new Error()
-      const { mensaje } = await r.json()
+      const { mensaje, limite: tope } = await r.json()
       setMensajes((m) => (m.length ? m : [{ role: 'assistant', content: mensaje, bienvenida: true }]))
+      if (tope) setLimite(true)
     } catch {
       setMensajes((m) => (m.length ? m : [{ role: 'assistant', content: `¡Hola! Soy el asistente de ${marca}. ¿En qué te puedo ayudar?`, bienvenida: true }]))
     }
