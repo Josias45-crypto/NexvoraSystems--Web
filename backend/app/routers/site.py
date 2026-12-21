@@ -3,13 +3,18 @@
 from pathlib import Path
 
 from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from .. import sitebuild
 
 router = APIRouter(include_in_schema=False)
 
 NO_CACHE = "no-cache"
+# Rutas antiguas (VendeMás pasó a llamarse BoticaSalud): redirección permanente.
+REDIRECCIONES = {
+    "productos/vendemas": "/productos/boticasalud",
+    "servicios/vendemas": "/productos/boticasalud",
+}
 EN_CONSTRUCCION = (
     "<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='robots' content='noindex'>"
     "<meta name='viewport' content='width=device-width,initial-scale=1'><title>Nexvora Systems</title></head>"
@@ -48,6 +53,9 @@ def _cache(archivo: Path, raiz: Path) -> str:
 def sitio(ruta: str, request: Request):
     if ruta.startswith(("api/", "uploads/")) or ruta in ("api", "uploads"):
         return JSONResponse({"detail": "Not Found"}, status_code=404)
+    destino = REDIRECCIONES.get(ruta.strip("/").lower())
+    if destino:
+        return RedirectResponse(destino, status_code=301)
     raiz = sitebuild.dist_dir()
     if not sitebuild.build_listo():
         if sitebuild.construyendo():

@@ -21,7 +21,7 @@ let site, posts, servicios
 before(async () => {
   site = await api('/api/public/site')
   posts = (await api('/api/public/posts?size=50')).items
-  servicios = site.servicios.filter((s) => s.slug !== 'vendemas')
+  servicios = site.servicios.filter((s) => s.slug !== 'boticasalud')
 })
 
 describe('HTML pre-renderizado con texto real', () => {
@@ -68,7 +68,7 @@ describe('HTML pre-renderizado con texto real', () => {
   })
 
   test('todas las rutas tienen contenido, canonical propio y el JSON-LD no rompe el HTML', () => {
-    const rutas = ['', 'servicios', ...servicios.map((s) => `servicios/${s.slug}`), 'productos/vendemas', 'nosotros', 'novedades', ...posts.map((p) => `novedades/${p.slug}`), 'contacto']
+    const rutas = ['', 'servicios', ...servicios.map((s) => `servicios/${s.slug}`), 'productos', 'productos/boticasalud', 'nosotros', 'novedades', ...posts.map((p) => `novedades/${p.slug}`), 'contacto']
     for (const r of rutas) {
       const html = leer(r)
       assert.ok(textoVisible(html).length > 800, `${r}: casi sin texto`)
@@ -86,9 +86,9 @@ describe('sitemap y robots', () => {
   test('sitemap.xml lista las rutas reales', () => {
     const xml = fs.readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8')
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
-    const esperadas = ['/', '/servicios', ...servicios.map((s) => `/servicios/${s.slug}`), '/productos/vendemas', '/nosotros', '/novedades', ...posts.map((p) => `/novedades/${p.slug}`), '/contacto'].map((r) => SITE + r)
+    const esperadas = ['/', '/servicios', ...servicios.map((s) => `/servicios/${s.slug}`), '/productos', '/productos/boticasalud', '/nosotros', '/novedades', ...posts.map((p) => `/novedades/${p.slug}`), '/contacto'].map((r) => SITE + r)
     assert.deepEqual([...locs].sort(), [...esperadas].sort())
-    assert.ok(!xml.includes('/admin') && !xml.includes('/api') && !xml.includes('/servicios/vendemas'))
+    assert.ok(!xml.includes('/admin') && !xml.includes('/api') && !xml.includes('/servicios/boticasalud'))
     assert.match(xml, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/)
   })
 
@@ -160,7 +160,7 @@ describe('hidratación e imágenes (navegador)', () => {
   })
 
   test('imágenes: alt descriptivo y loading="lazy" salvo la principal', async () => {
-    for (const ruta of ['/', '/nosotros', '/productos/vendemas', '/novedades', `/novedades/${posts[0].slug}`]) {
+    for (const ruta of ['/', '/nosotros', '/productos', '/productos/boticasalud', '/novedades', `/novedades/${posts[0].slug}`]) {
       const page = await navegador.newPage()
       await page.goto(origen + ruta, { waitUntil: 'networkidle' })
       const imgs = await page.$$eval('#root img', (els) => els.map((i) => ({ src: i.getAttribute('src'), alt: i.getAttribute('alt'), lazy: i.getAttribute('loading'), y: i.getBoundingClientRect().top + window.scrollY })))

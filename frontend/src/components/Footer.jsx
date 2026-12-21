@@ -8,7 +8,7 @@ export default function Footer() {
   const { site, t, marca, wa } = useSite()
   const c = site.contacto || {}
   const h = site.horario || {}
-  const servicios = (site.servicios || []).filter((s) => s.slug !== 'vendemas')
+  const servicios = (site.servicios || []).filter((s) => s.slug !== 'boticasalud')
 
   return (
     <footer className="bg-navy text-white/75">

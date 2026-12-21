@@ -30,7 +30,7 @@ const SERVICE_ICONS = {
   'landing-page': MousePointerClick,
   'web-corporativa': Globe,
   'sistema-a-medida': Boxes,
-  vendemas: ShoppingCart,
+  boticasalud: ShoppingCart,
 }
 export const serviceIcon = (slug) => SERVICE_ICONS[slug] || Sparkles
 

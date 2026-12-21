@@ -12,9 +12,16 @@ Convertir la web estática antigua de Nexvora Systems (GitHub Pages, ahora en `l
 2. **Web pública rediseñada** — React + Vite + Tailwind; consume la API; reutiliza imágenes de `legacy/`.
 3. **Panel admin** — login; edición de settings, servicios, extras, complejidad, conocimiento, disponibilidad, citas y media (subida de imágenes, p. ej. foto de perfil).
 4. **Chat IA flotante** — widget en la web pública; modelo vía OpenRouter (`OPENROUTER_MODEL` / setting `openrouter_model`); usa KnowledgeEntry (incl. `reglas_bot`), servicios, extras y la fórmula de cotización; memoria solo durante la sesión del navegador. **Implementado (fase 4):** `POST /api/chat/message`, `GET /api/chat/welcome`, tool calling (`calcular_cotizacion`, `guardar_lead`); con la agenda (fase 5) añade `consultar_horarios` y `confirmar_cita`; si no hay horarios, el lead queda `pendiente_agendar` y el equipo contacta al cliente.
-5.5. **SEO y pre-renderizado** — **Implementado (fase 5.5).** `npm run build` = `vite build` + `scripts/prerender.mjs` (Playwright/Chromium headless): HTML estático real de `/`, `/servicios`, `/servicios/:slug` (activos, sin `vendemas` que redirige), `/productos/vendemas`, `/nosotros`, `/novedades`, `/novedades/:slug` (publicados) y `/contacto`; los datos salen de la API (debe estar accesible en el build). Los datos de la API se incrustan en `<script type="application/json" id="nx-preload">` y la SPA hidrata (`hydrateRoot`) si `#root[data-prerender]` coincide con la ruta; si no, monta normal; tras hidratar revalida la API una vez. `dist/200.html` = SPA vacía para el respaldo del servidor. `sitemap.xml` generado con las rutas reales (+ `lastmod` de novedades); `robots.txt`: permite todo salvo `/admin` y `/api`, y apunta al sitemap. Canonical/OG con `VITE_SITE_URL` (nunca `window.location`). JSON-LD por página (`src/lib/jsonld.js`): `LocalBusiness` en inicio (zonas Huánuco, Tocache, Perú), `Service` con precio "desde" en cada servicio, `BlogPosting` en cada novedad. Textos de inicio/SEO mencionan presencial en Huánuco y Tocache y online en todo el Perú.
+5.5. **SEO y pre-renderizado** — **Implementado (fase 5.5).** `npm run build` = `vite build` + `scripts/prerender.mjs` (Playwright/Chromium headless): HTML estático real de `/`, `/servicios`, `/servicios/:slug` (activos, sin `vendemas` que redirige), `/productos` · `/productos/boticasalud`, `/nosotros`, `/novedades`, `/novedades/:slug` (publicados) y `/contacto`; los datos salen de la API (debe estar accesible en el build). Los datos de la API se incrustan en `<script type="application/json" id="nx-preload">` y la SPA hidrata (`hydrateRoot`) si `#root[data-prerender]` coincide con la ruta; si no, monta normal; tras hidratar revalida la API una vez. `dist/200.html` = SPA vacía para el respaldo del servidor. `sitemap.xml` generado con las rutas reales (+ `lastmod` de novedades); `robots.txt`: permite todo salvo `/admin` y `/api`, y apunta al sitemap. Canonical/OG con `VITE_SITE_URL` (nunca `window.location`). JSON-LD por página (`src/lib/jsonld.js`): `LocalBusiness` en inicio (zonas Huánuco, Tocache, Perú), `Service` con precio "desde" en cada servicio, `BlogPosting` en cada novedad. Textos de inicio/SEO mencionan presencial en Huánuco y Tocache y online en todo el Perú.
 5. **Agenda + Telegram** — **Implementado (fase 5).** `app/agenda.py`: horarios libres = Availability (día, inicio/fin, minutos por cita) menos citas `confirmada` (se pisan por solapamiento), hora de Perú, sin ofrecer lo que empieza en menos de 1 h, hasta 30 días. Tools del chat: `consultar_horarios(dias=5)` (máx. 8 opciones, hasta 3 por día, agrupadas por día) y `confirmar_cita(fecha_hora)` (toma el lead de la sesión, estado `confirmada`; índice único parcial en BD → sin doble reserva). Telegram (`app/telegram.py`, httpx, solo salientes, fallos solo al log): aviso de lead nuevo, de cita confirmada y de reprogramación desde el panel. Recordatorio diario 7:00 Perú (APScheduler en el backend): "Hoy tienes N citas", nada si no hay. Panel: en el detalle de la cita se cambia fecha/hora (409 si el horario está ocupado).
 6. **Docker + despliegue** — contenedores, volúmenes para SQLite y uploads, Cloudflare Tunnel en nexvoraperu.com.
+
+## 2b. Fase 7 — Catálogo y textos de venta
+- **Product** (`products`): nombre, slug, problema (1 frase), beneficios (3 líneas), incluye, no_incluye, nota, precio_desde, mantenimiento_mensual (opcional), activo, orden. Admin `/api/admin/products`; público en `/api/public/site` → `productos`. Web: `/productos` (menú "Productos"); detalle de BoticaSalud en `/productos/boticasalud`. Rutas viejas de VendeMás → 301.
+- Escalera de precios: entrada S/500, S/700, S/1,000 (pago único) primero; luego BoticaSalud/AuraModa (S/1,200), agenda, bots, inventario, restaurantes y tienda con pagos. Todos disponibles; precio "desde", final en el diagnóstico gratuito.
+- Complementos opcionales y aparte: mantenimiento mensual (precio por producto) y asesoría (`empresa_asesoria_precio`, por sesión de 1 h).
+- BoticaSalud (antes VendeMás): sistema de ventas con dos versiones, BoticaSalud (boticas) y AuraModa (ropa y accesorios). Precios: S/1,200 único o S/99/mes.
+- Reglas de contenido: sin cifras/testimonios inventados; "negocios y empresas"; "desde Huánuco llegamos a todo el Perú" (sin "presencial/online"); horario lunes a sábado 8:00–19:00 (hora de Perú). El bot nunca promete fechas ni plazos.
 
 ## 3. Backend (fase 1)
 ### Modelos
@@ -53,10 +60,10 @@ ADMIN_USER, ADMIN_PASSWORD, JWT_SECRET, OPENROUTER_API_KEY, OPENROUTER_MODEL, TE
 
 ## 4. Web pública (fase 2)
 ### Marca
-La empresa es **Nexvora Systems**. **VendeMas** es solo un producto (POS para boticas y tiendas); nunca se usa como nombre de la empresa.
+La empresa es **Nexvora Systems**. **BoticaSalud** (antes VendeMás) es solo un producto (sistema de ventas); nunca se usa como nombre de la empresa.
 
 ### Rutas
-`/` · `/servicios` · `/servicios/:slug` · `/productos/vendemas` · `/nosotros` · `/novedades` · `/novedades/:slug` · `/contacto` · 404.
+`/` · `/servicios` · `/servicios/:slug` · `/productos` · `/productos/boticasalud` · `/nosotros` · `/novedades` · `/novedades/:slug` · `/contacto` · 404.
 - **Inicio:** hero (propuesta de valor), problemas que resolvemos, servicios con "desde S/…", cómo trabajamos (6 pasos), VendeMas destacado, últimas novedades, CTA "Agenda tu diagnóstico gratis".
 - **Servicio:** qué incluye el básico, precio desde, extras, plazo referencial, formas de pago, CTA.
 - **Nosotros:** foto (Media `foto_perfil`, placeholder si falta) e historia del fundador.
@@ -96,8 +103,8 @@ Josias, fundador y CEO. Estudia Ingeniería de Software con Inteligencia Artific
 
 ### Contacto y horario
 - Celular/WhatsApp 929 201 444 · correo nexvorassystems@gmail.com · Huánuco, Perú.
-- Horario: lunes a sábado 9:00–19:00. Respuesta el mismo día hábil.
-- Availability inicial: lunes a sábado 9:00–19:00, citas de 30 min.
+- Horario: lunes a sábado 8:00–19:00. Respuesta el mismo día hábil.
+- Availability inicial: lunes a sábado 8:00–19:00, citas de 30 min.
 
 ### Servicios (precio = versión básica; extras aparte)
 | Servicio | Precio | Básico incluye |
@@ -107,7 +114,7 @@ Josias, fundador y CEO. Estudia Ingeniería de Software con Inteligencia Artific
 | Landing page | S/950 | 1 página, diseño a medida, botón de WhatsApp, responsive |
 | Web corporativa | S/1,800 + S/250/año hosting y dominio | Hasta 5 secciones |
 | Sistema a medida | desde S/5,000 + S/200/mes soporte | Inventario, personal, citas, ventas, según requerimiento |
-| VendeMas (POS boticas y tiendas) | S/1,200 único **o** S/99/mes | 4 métodos de pago, inventario con alertas de vencimiento, cuadre de caja, reporte nocturno por WhatsApp, panel de administración |
+| BoticaSalud (sistema de ventas; versión AuraModa) | S/1,200 único **o** S/99/mes | 4 métodos de pago, inventario con alertas de vencimiento, cuadre de caja, reporte nocturno por WhatsApp, panel de administración |
 
 ### Extras
 Integración API oficial WhatsApp S/400 · Pasarela de pagos (Yape/Izipay/Mercado Pago) S/500 · Panel de administración S/800 · Agenda/citas S/300 · Reportes automáticos S/250 · Capacitación S/150.

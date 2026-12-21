@@ -1,11 +1,12 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import { SiteProvider } from './lib/site.jsx'
 import Home from './pages/Home.jsx'
 import Services from './pages/Services.jsx'
 import ServiceDetail from './pages/ServiceDetail.jsx'
-import VendeMas from './pages/VendeMas.jsx'
+import BoticaSalud from './pages/BoticaSalud.jsx'
+import Products from './pages/Products.jsx'
 import About from './pages/About.jsx'
 import News from './pages/News.jsx'
 import NewsDetail from './pages/NewsDetail.jsx'
@@ -23,7 +24,10 @@ function PublicSite() {
           <Route index element={<Home />} />
           <Route path="servicios" element={<Services />} />
           <Route path="servicios/:slug" element={<ServiceDetail />} />
-          <Route path="productos/vendemas" element={<VendeMas />} />
+          <Route path="productos" element={<Products />} />
+          <Route path="productos/boticasalud" element={<BoticaSalud />} />
+          <Route path="productos/vendemas" element={<Navigate to="/productos/boticasalud" replace />} />
+          <Route path="servicios/vendemas" element={<Navigate to="/productos/boticasalud" replace />} />
           <Route path="nosotros" element={<About />} />
           <Route path="novedades" element={<News />} />
           <Route path="novedades/:slug" element={<NewsDetail />} />

@@ -148,7 +148,7 @@ function Problems() {
 
 function ServicesSummary() {
   const { site, t } = useSite()
-  const servicios = (site.servicios || []).filter((s) => s.slug !== 'vendemas')
+  const servicios = (site.servicios || []).filter((s) => s.slug !== 'boticasalud')
   if (!servicios.length) return null
   return (
     <section className="py-16 sm:py-24">
@@ -191,12 +191,46 @@ function Process() {
   )
 }
 
-function VendeMasFeature() {
+function ProductosEntrada() {
+  const { site } = useSite()
+  const entrada = (site.productos || []).filter((p) => p.precio_desde <= 1000).slice(0, 3)
+  if (!entrada.length) return null
+  return (
+    <section className="py-16 sm:py-24">
+      <div className="container-nx">
+        <SectionHeading title="Empieza con poco" subtitle="Soluciones simples, de pago único, para dar el primer paso." />
+        <div className="mt-12 grid gap-5 sm:grid-cols-3">
+          {entrada.map((p, i) => (
+            <Reveal key={p.slug} delay={i * 80}>
+              <Link to={`/productos#${p.slug}`} className="card card-hover flex h-full flex-col p-6">
+                <p className="text-sm text-muted">
+                  desde <span className="text-3xl font-extrabold text-navy">{soles(p.precio_desde)}</span>
+                </p>
+                <h3 className="mt-3 text-lg font-bold text-navy">{p.nombre}</h3>
+                <p className="mt-2 flex-1 leading-relaxed text-muted">{p.problema}</p>
+                <span className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand">
+                  Ver qué incluye <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </Link>
+            </Reveal>
+          ))}
+        </div>
+        <div className="mt-8 text-center">
+          <Link to="/productos" className="btn btn-secondary">
+            Ver todos los productos <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function BoticaSaludFeature() {
   const { site, t } = useSite()
-  const vm = (site.servicios || []).find((s) => s.slug === 'vendemas')
-  const { data } = useApi(vm ? '/api/public/services/vendemas' : null)
+  const vm = (site.servicios || []).find((s) => s.slug === 'boticasalud')
+  const { data } = useApi(vm ? '/api/public/services/boticasalud' : null)
   if (!vm) return null
-  const beneficios = lista(t.vendemas_beneficios).slice(0, 4)
+  const beneficios = lista(t.boticasalud_beneficios).slice(0, 4)
   const img = data?.imagenes?.[0]
   return (
     <section className="py-16 sm:py-24">
@@ -205,13 +239,13 @@ function VendeMasFeature() {
           <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-cyan/25 blur-3xl" aria-hidden="true" />
           <div className="relative grid items-center gap-10 lg:grid-cols-2">
             <Reveal>
-              {t.vendemas_etiqueta && (
+              {t.boticasalud_etiqueta && (
                 <span className="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-cyan">
-                  {t.vendemas_etiqueta}
+                  {t.boticasalud_etiqueta}
                 </span>
               )}
-              <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">{t.vendemas_titulo}</h2>
-              {t.vendemas_subtitulo && <p className="mt-4 text-lg leading-relaxed text-white/75">{t.vendemas_subtitulo}</p>}
+              <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">{t.boticasalud_titulo}</h2>
+              {t.boticasalud_subtitulo && <p className="mt-4 text-lg leading-relaxed text-white/75">{t.boticasalud_subtitulo}</p>}
               {beneficios.length > 0 && (
                 <ul className="mt-6 grid gap-3 sm:grid-cols-2">
                   {beneficios.map(([b]) => (
@@ -222,8 +256,8 @@ function VendeMasFeature() {
                 </ul>
               )}
               <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
-                <Link to="/productos/vendemas" className="btn btn-light px-6">
-                  Conocer VendeMas <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <Link to="/productos/boticasalud" className="btn btn-light px-6">
+                  Conocer BoticaSalud <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 {vm.precio_mensual != null && (
                   <p className="text-sm text-white/70">
@@ -236,7 +270,7 @@ function VendeMasFeature() {
               <Reveal delay={120}>
                 <img
                   src={img}
-                  alt="Captura de pantalla de VendeMas: registro de ventas"
+                  alt="Captura de pantalla de BoticaSalud: registro de ventas"
                   loading="lazy"
                   className="w-full rounded-2xl border border-white/15 shadow-2xl"
                 />
@@ -286,7 +320,8 @@ export default function Home() {
       <Problems />
       <ServicesSummary />
       <Process />
-      <VendeMasFeature />
+      <ProductosEntrada />
+      <BoticaSaludFeature />
       <LatestNews />
       <CtaBanner />
     </>

@@ -58,6 +58,25 @@ class Service(Base):
     )
 
 
+class Product(Base):
+    """Catálogo de productos (escalera de precios). Listas = un elemento por línea."""
+
+    __tablename__ = "products"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(150))
+    slug: Mapped[str] = mapped_column(String(150), unique=True, index=True)
+    problema: Mapped[str] = mapped_column(Text, default="")  # una frase, en lenguaje de cliente
+    beneficios: Mapped[str] = mapped_column(Text, default="")  # 3 líneas
+    incluye: Mapped[str] = mapped_column(Text, default="")
+    no_incluye: Mapped[str] = mapped_column(Text, default="")
+    nota: Mapped[str] = mapped_column(Text, default="")  # ej. versiones del producto
+    precio_desde: Mapped[int] = mapped_column(Integer)
+    mantenimiento_mensual: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    orden: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class Extra(Base):
     __tablename__ = "extras"
 

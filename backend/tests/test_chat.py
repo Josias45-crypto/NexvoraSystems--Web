@@ -143,7 +143,7 @@ def test_cotizacion_con_extras_y_errores(client):
 def test_guardar_lead_crea_pendiente_agendar(client, usar_llm):
     args = {
         "nombre": "María Pérez", "celular": "987654321", "negocio": "Botica Salud", "necesidad": "Controlar inventario",
-        "servicio_slug": "vendemas", "complejidad": "Media",
+        "servicio_slug": "boticasalud", "complejidad": "Media",
     }
     usar_llm(llamada("guardar_lead", args), texto("¡Listo! Alguien del equipo te contactará."))
     r = enviar(client, "soy María, 987654321", [{"role": "user", "content": "hola"}, {"role": "assistant", "content": "¿qué negocio?"}])

@@ -121,7 +121,7 @@ function Disponibilidad() {
                 <div key={d} className="rounded-2xl border border-line p-3 sm:p-4">
                   <div className="flex items-center justify-between">
                     <p className="font-bold">{d}</p>
-                    <Btn variant="ghost" className="min-h-9 px-3 py-1.5 text-sm" onClick={() => setFilas((a) => [...a, { id: null, dia, ini: '09:00', fin: '19:00', min: 30 }])}><Plus className="h-4 w-4" /> Horario</Btn>
+                    <Btn variant="ghost" className="min-h-9 px-3 py-1.5 text-sm" onClick={() => setFilas((a) => [...a, { id: null, dia, ini: '08:00', fin: '19:00', min: 30 }])}><Plus className="h-4 w-4" /> Horario</Btn>
                   </div>
                   {rows.length === 0 && <p className="mt-1 text-sm text-muted">No atiendes este día.</p>}
                   {rows.map(({ r, i }) => (

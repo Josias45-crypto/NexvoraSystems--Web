@@ -56,7 +56,7 @@ const SECCIONES = [
     ],
   },
   {
-    id: 'vendemas', titulo: 'Producto VendeMas', campos: [
+    id: 'boticasalud', titulo: 'Producto BoticaSalud', campos: [
       T('vendemas_etiqueta', 'Etiqueta'),
       T('vendemas_titulo', 'Título'),
       A('vendemas_subtitulo', 'Subtítulo', { rows: 4 }),
@@ -65,6 +65,24 @@ const SECCIONES = [
         { label: 'Título' }, { label: 'Descripción', type: 'textarea' }] },
       T('vendemas_para_quien', 'Para quién es'),
       T('vendemas_cta', 'Texto del botón'),
+    ],
+  },
+  {
+    id: 'productos', titulo: 'Página de Productos', campos: [
+      T('productos_titulo', 'Título'),
+      A('productos_subtitulo', 'Subtítulo'),
+      T('productos_entrada_titulo', 'Título de productos de entrada'),
+      A('productos_entrada_subtitulo', 'Subtítulo de productos de entrada'),
+      T('productos_completos_titulo', 'Título de productos completos'),
+      A('productos_completos_subtitulo', 'Subtítulo de productos completos'),
+      T('productos_cta', 'Texto del botón de cada producto'),
+      A('productos_nota', 'Nota al pie'),
+      T('complementos_titulo', 'Título de complementos'),
+      { k: 'texto_complemento_mantenimiento', label: 'Mantenimiento mensual (título | explicación)', type: 'list', addLabel: 'Agregar', cols: [
+        { label: 'Título' }, { label: 'Explicación', type: 'textarea' }] },
+      { k: 'texto_complemento_asesoria', label: 'Asesoría (título | explicación)', type: 'list', addLabel: 'Agregar', cols: [
+        { label: 'Título' }, { label: 'Explicación', type: 'textarea' }] },
+      { k: 'empresa_asesoria_precio', label: 'Precio de la asesoría por sesión (S/, solo número)', type: 'text' },
     ],
   },
   {
@@ -107,8 +125,10 @@ const SECCIONES = [
       T('seo_titulo_inicio', 'Título de Inicio'),
       A('seo_inicio', 'Descripción de Inicio'),
       A('seo_servicios', 'Descripción de Servicios'),
-      T('seo_titulo_vendemas', 'Título de VendeMas'),
-      A('seo_vendemas', 'Descripción de VendeMas'),
+      T('seo_titulo_boticasalud', 'Título de BoticaSalud'),
+      T('seo_titulo_productos', 'Título de Productos'),
+      A('seo_productos', 'Descripción de Productos'),
+      A('seo_boticasalud', 'Descripción de BoticaSalud'),
       A('seo_nosotros', 'Descripción de Nosotros'),
       A('seo_novedades', 'Descripción de Novedades'),
       A('seo_contacto', 'Descripción de Contacto'),

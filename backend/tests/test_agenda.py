@@ -13,7 +13,7 @@ from app import scheduler
 from app.chat import tool_confirmar_cita, tool_consultar_horarios, tool_guardar_lead
 from app.database import SessionLocal
 
-# Lunes 21 dic 2026, 8:00 (hora de Perú). Seed: lunes a sábado 9:00–19:00, citas de 30 min.
+# Lunes 21 dic 2026, 8:00 (hora de Perú). Seed: lunes a sábado 8:00–19:00, citas de 30 min.
 LUNES = datetime(2026, 12, 21, 8, 0)
 
 
@@ -46,7 +46,8 @@ def lead(db, n, sid):
 def test_respeta_availability(db):
     libres = agenda.slots_libres(db, dias=7, ahora=LUNES)
     assert libres[0] == datetime(2026, 12, 21, 9, 0)
-    assert all(time(9, 0) <= s.time() <= time(18, 30) for s in libres)
+    assert all(time(8, 0) <= s.time() <= time(18, 30) for s in libres)
+    assert any(s.time() == time(8, 0) for s in libres)  # desde las 8:00 en días siguientes
     assert all(s.weekday() != 6 for s in libres)  # domingo sin atención
     assert {s.minute for s in libres} == {0, 30}
     assert len({s.date() for s in libres}) == 7 and datetime(2026, 12, 27) not in {s.replace(hour=0, minute=0) for s in libres}

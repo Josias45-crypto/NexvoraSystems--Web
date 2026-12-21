@@ -5,7 +5,7 @@ import Logo from './Logo.jsx'
 
 export const NAV = [
   { to: '/servicios', label: 'Servicios' },
-  { to: '/productos/vendemas', label: 'VendeMas' },
+  { to: '/productos', label: 'Productos' },
   { to: '/nosotros', label: 'Nosotros' },
   { to: '/novedades', label: 'Novedades' },
   { to: '/contacto', label: 'Contacto' },

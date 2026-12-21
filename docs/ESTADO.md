@@ -1,9 +1,19 @@
 # Estado del proyecto
 
-**Fase actual:** 6 completada (Docker + despliegue) → siguiente: despliegue manual en el servidor y Public Hostname en Cloudflare (ver README).
+**Fase actual:** 7 completada (catálogo de productos y textos de venta) → siguiente: desplegar en el servidor (ver README) y revisar en el panel precios/contenido de productos.
 Última actualización: 2026-12-21.
 
 ## Hecho
+### Fase 7 — Catálogo, BoticaSalud y textos de venta
+- Tabla `products` (migración 0007): nombre, slug, problema, beneficios (3 líneas), incluye, no_incluye, nota, `precio_desde`, `mantenimiento_mensual`, activo, orden. CRUD admin `/api/admin/products` (crear, editar, ocultar, ordenar) y página "Productos" en el panel. Público: `site.productos` en `/api/public/site`; web `/productos` (entrada ≤ S/1,000 primero) y menú "Productos".
+- Catálogo seed (10, todos disponibles): Página Express S/500, Catálogo digital S/700, Bot de preguntas frecuentes S/1,000, BoticaSalud S/1,200, AuraModa S/1,200, Agenda de citas S/1,500, Bot de ventas S/1,800, Control de inventario y caja S/2,000, Pedidos para restaurantes S/2,800, Tienda con pasarela de pagos S/3,500. Complementos opcionales: mantenimiento mensual por producto y asesoría (`empresa_asesoria_precio`, S/80 por sesión de 1 h).
+- VendeMás → **BoticaSalud** ("Sistema de ventas"; versiones BoticaSalud y AuraModa): servicio `boticasalud`, ruta `/productos/boticasalud`, claves `texto_boticasalud_*`; `/productos/vendemas` y `/servicios/vendemas` → 301 (servidor) y `Navigate` (SPA).
+- Textos reescritos (cercanos, cortos), perfil del fundador exacto, horario lunes a sábado 8:00–19:00 (disponibilidad por defecto 8:00–19:00 solo si la tabla estaba vacía), "desde Huánuco llegamos a todo el Perú", sin "presencial/online/pequeños negocios".
+- Migración 0007: solo reemplaza textos que sigan siendo los del seed; siempre pisa `fundador_bio`, `fundador_historia`, `horario_atencion`, y las entradas del bot "Josias, fundador y CEO" y "Horario de atención"; barrido VendeMas→BoticaSalud y "pequeños (y medianos) negocios"→"negocios y empresas" en settings, conocimiento, servicios y novedades; desactiva "Plazos referenciales".
+- Bot: prompt con catálogo (incluye/no incluye, mantenimiento), asesoría, vocabulario y regla de no prometer fechas ni plazos (el plazo de los servicios ya no entra al prompt).
+- pytest: 181 OK. `npm run build:spa` OK (el build completo con prerender necesita la API; no se corrió).
+- Supuestos a revisar en el panel: contenido, precios de mantenimiento y de AuraModa (S/1,200 igual que BoticaSalud) son propuesta.
+
 ### Fase 6 — Docker y despliegue
 - `Dockerfile` (multi-stage): `node_modules` y venv de Python en stages aparte; imagen final `python:3.12-slim` + Node 22 + Chromium del sistema (`PRERENDER_CHROME`, `PRERENDER_NO_SANDBOX=1`), usuario no root (uid 1000). Node queda en runtime para el botón de reconstruir. `HEALTHCHECK` sobre `GET /api/health`. `.dockerignore` (sin `.env`, `data/`, `uploads/`, `node_modules`, `dist`, `.git`; solo `legacy/img`, que usa el seed).
 - `docker/entrypoint.sh`: `init_db()` (Alembic) → `seed.py` → `uvicorn --workers 1 --no-proxy-headers`. Si no hay `frontend/dist/200.html`, el backend (`BUILD_ON_START=true`) lanza el build en segundo plano cuando la API ya responde; mientras tanto `/` da 503 "Estamos preparando el sitio".
@@ -20,7 +30,7 @@
 - Hidratación: `main.jsx` usa `hydrateRoot` solo si el HTML es de esa misma ruta; los datos de la API van en `#nx-preload` (JSON, compatible con la CSP) y se revalidan una vez al cargar. El prerender inserta `<!-- -->` entre nodos de texto contiguos (si no, React da error #418).
 - SEO: canonical/OG con `SITE_URL`; `<meta robots>` (404 con `noindex`); JSON-LD `LocalBusiness` / `Service` / `BlogPosting` (`src/lib/jsonld.js`); `robots.txt` (permite todo salvo `/admin` y `/api`, + `Sitemap:`).
 - Textos: migración 0006 (y seed) con cobertura "presencial en Huánuco y Tocache, online en todo el Perú" en etiqueta del hero, footer y títulos/descripciones SEO; solo reemplaza valores que sigan siendo los originales del seed. "Nosotros" ya lo decía en su introducción.
-- Imágenes: `alt` descriptivo y `loading="lazy"` en todas salvo la principal de cada página (portada de VendeMas y de la novedad); cubierto por test.
+- Imágenes: `alt` descriptivo y `loading="lazy"` en todas salvo la principal de cada página (portada de BoticaSalud y de la novedad); cubierto por test.
 - Correcciones al paso: `assetsInlineLimit: 0` (una fuente base64 incrustada la bloqueaba la CSP `font-src 'self'`); `fecha()` fija UTC→`America/Lima` para que el HTML y el navegador (cualquier zona horaria) muestren la misma fecha.
 - Pruebas: `npm run test:seo` (`scripts/verify-seo.test.mjs`, 10 pruebas): HTML de `/`, un servicio y una novedad con texto real y JSON-LD válido, todas las rutas con contenido y canonical, sitemap = rutas reales, robots, hidratación sin errores ni advertencias de consola (también con `TZ=Asia/Tokyo`), chat interactivo tras hidratar, navegación SPA, alt/lazy. pytest: 155 OK.
 - Lighthouse (móvil, build servido en local con `npm run serve:dist`): inicio y `/servicios/bot-ia` → Rendimiento 100, SEO 100, Accesibilidad 100, Buenas prácticas 100 (LCP 1.1–1.2 s, CLS 0). Medido sin compresión ni CDN: producción detrás de Cloudflare debería igualar o mejorar.

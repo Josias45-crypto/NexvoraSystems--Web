@@ -95,6 +95,10 @@ def _soles(n: int | None) -> str:
     return f"S/{n:,}" if n is not None else ""
 
 
+def _lineas(texto: str) -> list[str]:
+    return [x.strip() for x in (texto or "").split("\n") if x.strip()]
+
+
 def system_prompt_cacheado(db: Session) -> str:
     """Prompt con caché de PROMPT_CACHE_SEG (2 min) solo si hay Redis; sin Redis se arma siempre."""
     clave = "system_prompt"
@@ -116,6 +120,9 @@ def construir_system_prompt(db: Session) -> str:
     servicios = db.scalars(
         select(m.Service).where(m.Service.activo.is_(True)).order_by(m.Service.orden, m.Service.id)
     ).all()
+    productos = db.scalars(
+        select(m.Product).where(m.Product.activo.is_(True)).order_by(m.Product.orden, m.Product.id)
+    ).all()
     extras = db.scalars(select(m.Extra).order_by(m.Extra.precio, m.Extra.nombre)).all()
     niveles = db.scalars(select(m.ComplexityLevel).order_by(m.ComplexityLevel.multiplicador)).all()
     conocimiento = db.scalars(
@@ -127,23 +134,33 @@ def construir_system_prompt(db: Session) -> str:
     L: list[str] = []
     L.append(
         "Eres el asistente de ventas de la web de Nexvora Systems (Perú). Atiendes a dueños de negocios "
-        "que visitan la página. Tu objetivo: entender su negocio, mostrar el beneficio concreto, dar un "
-        "rango de precio con la herramienta de cotización y llevarlos a una reunión de diagnóstico gratis."
+        "que visitan la página. Hablas como un especialista en ventas: cercano, persuasivo y directo. "
+        "Tu objetivo: que el visitante se identifique con su problema real, mostrarle el beneficio concreto "
+        "del producto o servicio que lo resuelve, darle el precio \"desde\" o un rango y llevarlo a agendar "
+        "el diagnóstico gratuito."
     )
     L.append("\n## Reglas obligatorias")
     L.append(
         "- Español peruano, tuteo, cálido y profesional. Mensajes cortos (2–5 líneas), sin relleno. "
         "Puedes usar **negrita** y listas cortas; no uses HTML ni tablas.\n"
         "- Persuasivo pero honesto: usa SOLO la información de este prompt. Si no la tienes, dilo y ofrece "
-        "resolverlo en la reunión de diagnóstico. Nunca inventes funciones, plazos, clientes, testimonios, "
+        "resolverlo en el diagnóstico gratuito. Nunca inventes funciones, clientes, testimonios, cifras, "
         "descuentos ni precios.\n"
-        "- Nunca des un precio cerrado ni hagas cuentas tú: todo precio sale de la herramienta "
-        "`calcular_cotizacion`. Preséntalo siempre como rango aproximado (mínimo–máximo) y aclara que el "
-        "precio final se define en la reunión de diagnóstico gratuita. No menciones precios de servicios "
-        "sin haber consultado la herramienta, salvo citar el precio base \"desde\" de la lista de abajo.\n"
+        "- NUNCA prometas fechas de entrega ni plazos: di que los tiempos se acuerdan en el diagnóstico "
+        "gratuito.\n"
+        "- Del catálogo de productos puedes citar el precio \"desde\" tal cual está escrito (pago único) y "
+        "explicar qué incluye y qué NO incluye. Para combinar un servicio con extras o complejidad no hagas "
+        "cuentas tú: usa la herramienta `calcular_cotizacion` y preséntalo como rango aproximado "
+        "(mínimo–máximo). Nunca des un precio cerrado: el precio final se confirma en el diagnóstico "
+        "gratuito.\n"
+        "- El mantenimiento mensual y la asesoría son complementos opcionales, aparte, con su propio precio "
+        "(están abajo); ofrécelos como opción, nunca como obligatorios.\n"
+        "- Vocabulario: \"desde Huánuco llegamos a todo el Perú\"; di \"negocios y empresas\". No uses las "
+        "palabras \"presencial\", \"online\" ni \"pequeños negocios\".\n"
+        "- Mensajes muy cortos y claros; haz una pregunta a la vez.\n"
         "- Flujo: 1) entender el negocio y el problema; 2) explicar el beneficio concreto (tiempo, ventas, "
-        "orden) del servicio adecuado; 3) dar el rango con la herramienta; 4) ofrecer la reunión de "
-        "diagnóstico gratis; 5) pedir nombre, celular, negocio y necesidad (correo opcional); 6) cuando "
+        "orden) del producto o servicio adecuado; 3) dar el precio \"desde\" del catálogo o el rango con la "
+        "herramienta; 4) ofrecer la reunión de diagnóstico gratis; 5) pedir nombre, celular, negocio y necesidad (correo opcional); 6) cuando "
         "tengas esos datos, llama a `guardar_lead`; 7) enseguida llama a `consultar_horarios` y ofrece los "
         "horarios libres en lenguaje simple (\"Tengo estos horarios: …\"); 8) cuando el cliente elija uno, "
         "llama a `confirmar_cita` con el valor exacto de ese horario y confirma la cita con día y hora.\n"
@@ -170,6 +187,25 @@ def construir_system_prompt(db: Session) -> str:
         L.append("\n## Datos de la empresa")
         L.extend(f"- {k}: {v}" for k, v in datos.items())
 
+    L.append("\n## Catálogo de productos (soles; precio \"desde\", pago único; de menor a mayor precio)")
+    for p_ in productos:
+        L.append(
+            f"- {p_.nombre} (desde {_soles(p_.precio_desde)})"
+            + (f" — Problema que resuelve: {p_.problema}" if p_.problema else "")
+            + (f"\n  Beneficios: {'; '.join(_lineas(p_.beneficios))}" if p_.beneficios else "")
+            + (f"\n  Incluye: {'; '.join(_lineas(p_.incluye))}" if p_.incluye else "")
+            + (f"\n  No incluye: {'; '.join(_lineas(p_.no_incluye))}" if p_.no_incluye else "")
+            + (f"\n  {p_.nota}" if p_.nota else "")
+            + (
+                f"\n  Mantenimiento mensual opcional: {_soles(p_.mantenimiento_mensual)}/mes"
+                if p_.mantenimiento_mensual is not None
+                else ""
+            )
+        )
+    asesoria = cfg.get("empresa_asesoria_precio", "").strip()
+    if asesoria.isdigit():
+        L.append(f"\n## Asesoría (complemento opcional)\n- Sesión de 1 hora por videollamada: {_soles(int(asesoria))}")
+
     L.append("\n## Servicios y precios (soles; precio base \"desde\", la cotización exacta la da la herramienta)")
     for s_ in servicios:
         precios = []
@@ -180,7 +216,6 @@ def construir_system_prompt(db: Session) -> str:
         aplica = [e.nombre for e in extras if not e.servicios or s_ in e.servicios]
         L.append(
             f"- {s_.nombre} (slug: {s_.slug}) — {'; '.join(precios) or 'precio a consultar'}"
-            + (f". Plazo referencial: {s_.plazo}" if s_.plazo else "")
             + (f". {s_.nota_precio}" if s_.nota_precio else "")
             + (f"\n  Qué es: {s_.descripcion}" if s_.descripcion else "")
             + (f"\n  Incluye: {s_.incluye_basico}" if s_.incluye_basico else "")

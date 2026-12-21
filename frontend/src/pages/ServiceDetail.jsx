@@ -73,7 +73,7 @@ export default function ServiceDetail() {
   const { t, wa, site } = useSite()
   const { data: s, error, loading } = useApi(`/api/public/services/${slug}`)
 
-  if (slug === 'vendemas') return <Navigate to="/productos/vendemas" replace />
+  if (slug === 'boticasalud') return <Navigate to="/productos/boticasalud" replace />
   if (loading) return <PageLoading />
   if (error?.status === 404) return <NotFound />
   if (error || !s) return <ErrorState />

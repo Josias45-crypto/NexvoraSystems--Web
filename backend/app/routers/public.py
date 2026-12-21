@@ -39,6 +39,9 @@ def public_site(db: Session = Depends(get_db)):
     servicios = db.scalars(
         select(m.Service).where(m.Service.activo.is_(True)).order_by(m.Service.orden, m.Service.id)
     ).all()
+    productos = db.scalars(
+        select(m.Product).where(m.Product.activo.is_(True)).order_by(m.Product.orden, m.Product.id)
+    ).all()
     return {
         "empresa": grupos.get("empresa", {}),
         "contacto": grupos.get("contacto", {}),
@@ -46,6 +49,7 @@ def public_site(db: Session = Depends(get_db)):
         "textos": grupos.get("texto", {}),
         "fundador": fundador,
         "servicios": [s.ServiceOut.model_validate(x).model_dump() for x in servicios],
+        "productos": [s.ProductOut.model_validate(x).model_dump() for x in productos],
     }
 
 

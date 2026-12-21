@@ -12,24 +12,24 @@ import { useApi } from '../lib/api.js'
 import { useSite } from '../lib/site.jsx'
 import { items, lista, soles } from '../lib/format.js'
 
-const MENSAJE = 'Hola, me interesa VendeMas para mi negocio. Quiero agendar una demostración.'
+const MENSAJE = 'Hola, me interesa BoticaSalud para mi negocio. Quiero agendar mi diagnóstico gratis.'
 
-export default function VendeMas() {
+export default function BoticaSalud() {
   const { t, wa } = useSite()
-  const { data: s, error, loading } = useApi('/api/public/services/vendemas')
+  const { data: s, error, loading } = useApi('/api/public/services/boticasalud')
 
   if (loading) return <PageLoading />
   if (error?.status === 404) return <NotFound />
   if (error || !s) return <ErrorState />
 
-  const beneficios = lista(t.vendemas_beneficios)
+  const beneficios = lista(t.boticasalud_beneficios)
   const incluye = items(s.incluye_basico)
   const href = wa(MENSAJE)
   const [principal, ...resto] = s.imagenes || []
 
   return (
     <>
-      <Seo title={t.seo_titulo_vendemas || "VendeMas"} description={t.seo_vendemas} image={principal} />
+      <Seo title={t.seo_titulo_boticasalud || "BoticaSalud"} description={t.seo_boticasalud} image={principal} />
 
       <section className="relative overflow-hidden bg-navy text-white">
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
@@ -38,25 +38,25 @@ export default function VendeMas() {
         </div>
         <div className="container-nx relative grid items-center gap-12 py-16 sm:py-20 lg:grid-cols-2">
           <Reveal>
-            {t.vendemas_etiqueta && (
+            {t.boticasalud_etiqueta && (
               <span className="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-cyan">
-                {t.vendemas_etiqueta}
+                {t.boticasalud_etiqueta}
               </span>
             )}
             <h1 className="mt-4 text-[2.2rem] font-extrabold leading-tight tracking-tight text-balance sm:text-5xl">
-              {t.vendemas_titulo}
+              {t.boticasalud_titulo}
             </h1>
-            {t.vendemas_subtitulo && <p className="mt-5 text-lg leading-relaxed text-white/75">{t.vendemas_subtitulo}</p>}
-            {t.vendemas_para_quien && (
+            {t.boticasalud_subtitulo && <p className="mt-5 text-lg leading-relaxed text-white/75">{t.boticasalud_subtitulo}</p>}
+            {t.boticasalud_para_quien && (
               <p className="mt-5 flex items-center gap-2 text-[15px] text-white/90">
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-cyan" aria-hidden="true" />
-                {t.vendemas_para_quien}
+                {t.boticasalud_para_quien}
               </p>
             )}
             <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
               {href && (
                 <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn-light px-6">
-                  <WhatsAppIcon className="h-5 w-5 text-[#1fae53]" /> {t.vendemas_cta || t.hero_cta}
+                  <WhatsAppIcon className="h-5 w-5 text-[#1fae53]" /> {t.boticasalud_cta || t.hero_cta}
                 </a>
               )}
               <p className="text-sm text-white/70">
@@ -69,7 +69,7 @@ export default function VendeMas() {
             <Reveal delay={120}>
               <img
                 src={principal}
-                alt="Captura de pantalla de VendeMas: registro de ventas del día"
+                alt="Captura de pantalla de BoticaSalud: registro de ventas del día"
                 className="w-full rounded-2xl border border-white/15 shadow-2xl"
               />
             </Reveal>
@@ -80,7 +80,7 @@ export default function VendeMas() {
       {beneficios.length > 0 && (
         <section className="py-16 sm:py-24">
           <div className="container-nx">
-            <SectionHeading title={t.vendemas_beneficios_titulo} />
+            <SectionHeading title={t.boticasalud_beneficios_titulo} />
             <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {beneficios.map(([titulo, desc], i) => {
                 const Icon = pick(BENEFIT_ICONS, i)
@@ -106,7 +106,7 @@ export default function VendeMas() {
               <Reveal key={src}>
                 <img
                   src={src}
-                  alt={`Captura de pantalla de VendeMas ${i + 2}: reportes y control del negocio`}
+                  alt={`Captura de pantalla de BoticaSalud ${i + 2}: reportes y control del negocio`}
                   loading="lazy"
                   className="mx-auto w-full max-w-4xl rounded-2xl border border-line shadow-xl"
                 />
@@ -139,7 +139,7 @@ export default function VendeMas() {
           <PriceBox s={s}>
             {href && (
               <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-6 w-full">
-                <WhatsAppIcon className="h-5 w-5" /> {t.vendemas_cta || t.hero_cta}
+                <WhatsAppIcon className="h-5 w-5" /> {t.boticasalud_cta || t.hero_cta}
               </a>
             )}
           </PriceBox>

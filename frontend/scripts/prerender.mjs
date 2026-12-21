@@ -41,12 +41,13 @@ try {
 } catch (e) {
   fallo(`no se pudo leer la API en ${BACKEND} (${e.message}). Levanta el backend (o define BACKEND_URL) antes de "npm run build".`)
 }
-const servicios = (site.servicios || []).filter((s) => s.slug !== 'vendemas') // vendemas redirige a /productos/vendemas
+const servicios = (site.servicios || []).filter((s) => s.slug !== 'boticasalud') // boticasalud se muestra como producto
 const rutas = [
   { ruta: '/' },
   { ruta: '/servicios' },
   ...servicios.map((s) => ({ ruta: `/servicios/${s.slug}` })),
-  { ruta: '/productos/vendemas' },
+  { ruta: '/productos' },
+  { ruta: '/productos/boticasalud' },
   { ruta: '/nosotros' },
   { ruta: '/novedades' },
   ...posts.map((p) => ({ ruta: `/novedades/${p.slug}`, lastmod: p.fecha })),

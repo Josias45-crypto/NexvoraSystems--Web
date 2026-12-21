@@ -163,6 +163,7 @@ router.include_router(
     crud_router("settings", m.Setting, s.SettingIn, s.SettingOut, (m.Setting.clave,), apply=_apply_setting)
 )
 router.include_router(crud_router("services", m.Service, s.ServiceIn, s.ServiceOut, (m.Service.orden,)))
+router.include_router(crud_router("products", m.Product, s.ProductIn, s.ProductOut, (m.Product.orden,)))
 router.include_router(
     crud_router("extras", m.Extra, s.ExtraIn, s.ExtraOut, (m.Extra.nombre,), apply=_apply_extra)
 )

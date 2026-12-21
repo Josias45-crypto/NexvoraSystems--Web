@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import {
-  Bot, CalendarCheck, FileText, Home, Image as ImageIcon, LogOut, Menu, Newspaper, Package, Settings, SlidersHorizontal, X,
+  Bot, CalendarCheck, FileText, Home, Image as ImageIcon, LogOut, Menu, Newspaper, Package, Settings, ShoppingBag, SlidersHorizontal, X,
 } from 'lucide-react'
 import { api, get, post, sesionExpirada } from './api.js'
 import { Loading, UiProvider } from './ui.jsx'
@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard.jsx'
 import Appointments from './pages/Appointments.jsx'
 import Texts from './pages/Texts.jsx'
 import ServicesAdmin from './pages/ServicesAdmin.jsx'
+import ProductsAdmin from './pages/ProductsAdmin.jsx'
 import ExtrasComplexity from './pages/ExtrasComplexity.jsx'
 import BotAdmin from './pages/BotAdmin.jsx'
 import Posts from './pages/Posts.jsx'
@@ -52,6 +53,7 @@ const NAV = [
   ['/admin/citas', 'Citas', CalendarCheck],
   ['/admin/textos', 'Textos de la web', FileText],
   ['/admin/servicios', 'Servicios', Package],
+  ['/admin/productos', 'Productos', ShoppingBag],
   ['/admin/extras', 'Extras y complejidad', SlidersHorizontal],
   ['/admin/bot', 'Bot', Bot],
   ['/admin/novedades', 'Novedades', Newspaper],
@@ -143,6 +145,7 @@ export default function AdminApp() {
             <Route path="citas" element={<Appointments />} />
             <Route path="textos" element={<Texts />} />
             <Route path="servicios" element={<ServicesAdmin />} />
+            <Route path="productos" element={<ProductsAdmin />} />
             <Route path="extras" element={<ExtrasComplexity />} />
             <Route path="bot" element={<BotAdmin />} />
             <Route path="novedades" element={<Posts />} />

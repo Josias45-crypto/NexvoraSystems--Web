@@ -92,6 +92,36 @@ class ServiceOut(ORM):
     orden: int
 
 
+# --- Product (catálogo) ---
+class ProductIn(In):
+    nombre: Annotated[str, StringConstraints(min_length=1, max_length=150)]
+    slug: Slug
+    problema: Annotated[str, StringConstraints(max_length=400)] = ""
+    beneficios: Annotated[str, StringConstraints(max_length=600)] = ""
+    incluye: Annotated[str, StringConstraints(max_length=1_500)] = ""
+    no_incluye: Annotated[str, StringConstraints(max_length=1_500)] = ""
+    nota: Annotated[str, StringConstraints(max_length=500)] = ""
+    precio_desde: Soles
+    mantenimiento_mensual: Soles | None = None
+    activo: bool = True
+    orden: int = Field(default=0, ge=0, le=10_000)
+
+
+class ProductOut(ORM):
+    id: int
+    nombre: str
+    slug: str
+    problema: str
+    beneficios: str
+    incluye: str
+    no_incluye: str
+    nota: str
+    precio_desde: int
+    mantenimiento_mensual: int | None
+    activo: bool
+    orden: int
+
+
 # --- Extra ---
 class ExtraIn(In):
     nombre: Annotated[str, StringConstraints(min_length=1, max_length=150)]

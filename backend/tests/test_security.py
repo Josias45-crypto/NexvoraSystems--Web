@@ -265,3 +265,25 @@ def test_auditoria_registra_login_y_cambios(admin):
     assert ("editar", "services") in acciones
     texto = client.get("/api/admin/audit").text
     assert PASSWORD not in texto
+
+
+def test_productos_publicos_y_redireccion_vendemas(client):
+    prods = client.get("/api/public/site").json()["productos"]
+    assert 8 <= len(prods) <= 12
+    precios = {p["precio_desde"] for p in prods}
+    assert {500, 700, 1000} <= precios
+    assert [p["precio_desde"] for p in prods][:3] == [500, 700, 1000]
+    assert not any("cumbre" in p["nombre"].lower() for p in prods)
+    for viejo in ("/productos/vendemas", "/servicios/vendemas"):
+        r = client.get(viejo, follow_redirects=False)
+        assert r.status_code == 301 and r.headers["location"] == "/productos/boticasalud"
+
+
+def test_prompt_incluye_catalogo_sin_plazos(client):
+    from app.chat import construir_system_prompt
+    from app.database import SessionLocal
+
+    with SessionLocal() as db:
+        p = construir_system_prompt(db)
+    assert "Página Express" in p and "No incluye" in p and "BoticaSalud" in p and "AuraModa" in p
+    assert "Plazo referencial" not in p and "VendeMas" not in p and "Cumbre" not in p
