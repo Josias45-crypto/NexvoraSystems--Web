@@ -20,7 +20,23 @@ export default function Services() {
           <SectionHeading as="h1" eyebrow="Servicios" title={t.servicios_titulo} subtitle={t.servicios_subtitulo} />
         </div>
       </section>
-      <section className="container-nx py-14 sm:py-20">
+      {site.banner_servicios && (
+        <div className="container-nx pt-10 sm:pt-14">
+          <figure>
+            <img
+              src={site.banner_servicios}
+              alt="Ejemplos de páginas web, tienda, asistente virtual y panel de ventas en laptop, celular y tablet"
+              width="1672"
+              height="941"
+              decoding="async"
+              fetchPriority="high"
+              className="aspect-[16/9] w-full rounded-2xl border border-line object-cover shadow-lg shadow-brand/10"
+            />
+            <figcaption className="mt-2 text-center text-xs text-muted">Ejemplo ilustrativo</figcaption>
+          </figure>
+        </div>
+      )}
+      <section className="container-nx py-10 sm:py-14">
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {servicios.map((s, i) => (
             <Reveal key={s.slug} delay={(i % 3) * 80}>

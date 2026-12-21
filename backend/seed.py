@@ -646,6 +646,22 @@ def run(force: bool = False) -> None:
                     shutil.copyfile(src, dst)
                 creados += upsert(db, Media, {"archivo": src.name}, {"tipo": "image/webp", "uso": uso}, False)[1]
 
+        # Imágenes de servicios y banner de /servicios: una sola vez por imagen (marca seed_media_<clave>).
+        # Si ya hay una subida desde el panel con ese uso, o se borró la sembrada, no se vuelve a crear.
+        imgs = [(f"servicio_{sl}", f"servicio-{sl}.webp", f"servicio_{sl}") for sl in [x["slug"] for x in SERVICES]]
+        imgs.append(("banner_servicios", "banner-servicios.webp", "banner_servicios"))
+        for clave, archivo, uso in imgs:
+            marca = f"seed_media_{clave}"
+            src, dst = SEED_MEDIA / archivo, upload_dir / archivo
+            if not src.exists() or db.scalars(select(Setting).filter_by(clave=marca)).first():
+                continue  # sin archivo (p. ej. BoticaSalud usa imagen de producto) o ya sembrada
+            db.add(Setting(clave=marca, valor="1"))
+            if db.scalars(select(Media).filter_by(uso=uso)).first():
+                continue
+            if not dst.exists():
+                shutil.copyfile(src, dst)
+            creados += upsert(db, Media, {"archivo": archivo}, {"tipo": "image/webp", "uso": uso}, False)[1]
+
         for data in POSTS:
             data = dict(data)
             slug = data.pop("slug")

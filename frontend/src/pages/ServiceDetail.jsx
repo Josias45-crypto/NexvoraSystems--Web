@@ -7,6 +7,7 @@ import CtaBanner from '../components/CtaBanner.jsx'
 import WhatsAppIcon from '../components/WhatsAppIcon.jsx'
 import { PageLoading, ErrorState } from '../components/States.jsx'
 import { serviceIcon } from '../components/icons.js'
+import { ServiceImage } from '../components/ServiceCard.jsx'
 import NotFound from './NotFound.jsx'
 import { useApi } from '../lib/api.js'
 import { useSite } from '../lib/site.jsx'
@@ -105,6 +106,7 @@ export default function ServiceDetail() {
 
       <section className="container-nx grid gap-10 py-12 sm:py-16 lg:grid-cols-[1fr_380px] lg:gap-14">
         <div className="space-y-12">
+          <ServiceImage src={s.imagenes?.[0]} nombre={s.nombre} eager />
           {incluye.length > 0 && (
             <Reveal>
               <h2 className="text-2xl font-bold tracking-tight text-navy">Qué incluye la versión básica</h2>

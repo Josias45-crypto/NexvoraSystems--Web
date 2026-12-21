@@ -46,13 +46,27 @@ def public_site(db: Session = Depends(get_db)):
     por_producto: dict[str, list[str]] = {}
     for im in db.scalars(select(m.Media).where(m.Media.uso.like("producto\\_%", escape="\\")).order_by(m.Media.id)):
         por_producto.setdefault(im.uso.removeprefix("producto_"), []).append(im.url)
+    # Imagen de portada de cada servicio: la primera con uso "servicio_<slug>"; si no, la del producto homónimo.
+    portada: dict[str, str] = {}
+    for im in db.scalars(select(m.Media).where(m.Media.uso.like("servicio\\_%", escape="\\")).order_by(m.Media.id)):
+        portada.setdefault(im.uso.removeprefix("servicio_"), im.url)
+    banner = db.scalars(
+        select(m.Media).where(m.Media.uso == "banner_servicios").order_by(m.Media.id.desc())
+    ).first()
     return {
+        "banner_servicios": banner.url if banner else None,
         "empresa": grupos.get("empresa", {}),
         "contacto": grupos.get("contacto", {}),
         "horario": grupos.get("horario", {}),
         "textos": grupos.get("texto", {}),
         "fundador": fundador,
-        "servicios": [s.ServiceOut.model_validate(x).model_dump() for x in servicios],
+        "servicios": [
+            {
+                **s.ServiceOut.model_validate(x).model_dump(),
+                "imagen": portada.get(x.slug) or (por_producto.get(x.slug) or [None])[0],
+            }
+            for x in servicios
+        ],
         "productos": [
             {**s.ProductOut.model_validate(x).model_dump(), "imagenes": por_producto.get(x.slug, [])}
             for x in productos

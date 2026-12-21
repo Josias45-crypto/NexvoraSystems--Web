@@ -4,6 +4,12 @@
 Última actualización: 2026-12-21.
 
 ## Hecho
+### Imágenes de servicios y banner (post fase 7)
+- `backend/seed_media/`: `banner-servicios.webp` (uso `banner_servicios`, entre el título de `/servicios` y las tarjetas) y `servicio-<slug>.webp` para bot-ia, automatizacion, landing-page, web-corporativa y sistema-a-medida (uso `servicio_<slug>`). Siembra una sola vez por imagen (marca `seed_media_<clave>`); no pisa lo subido desde el panel.
+- `site.servicios[].imagen` (portada = primera `servicio_<slug>`, o la del producto homónimo → BoticaSalud) y `site.banner_servicios` (la última subida). `ServiceCard` y `ServiceDetail` la muestran con pie "Ejemplo ilustrativo"; sin imagen no hay hueco. Banner eager, el resto lazy.
+- Cambiar desde el panel Imágenes: uso `servicio_<slug>` (borrar la sembrada y subir la nueva; la portada es la primera) o `banner_servicios` (gana la más reciente).
+- pytest: 186 OK; `npm run build:spa` OK.
+
 ### Imágenes de productos (post fase 7)
 - 15 mockups en WebP (≤1600 px, ~100 KB) en `backend/seed_media/producto-<slug>-<n>.webp`. `seed.py` los copia a `uploads/` y crea `Media` con `uso=producto_<slug>` **una sola vez por producto** (marca `seed_media_<slug>` en settings); si el producto ya tiene imágenes del panel o se borraron, no vuelve a sembrarlas.
 - `site.productos[].imagenes` (API pública); `ProductCard` muestra portada + hasta 2 más y el pie "Ejemplo ilustrativo". Para cambiarlas: panel Imágenes con uso `producto_<slug>`.
