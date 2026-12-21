@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Mail, MessageCircle, Phone, Trash2 } from 'lucide-react'
 import { del, get, patch } from '../api.js'
-import { Async, Badge, Btn, Field, Modal, PageHeader, Select, fechaHora, useLoad, useUi } from '../ui.jsx'
+import { Async, Badge, Btn, Field, Input, Modal, PageHeader, Select, fechaHora, useLoad, useUi } from '../ui.jsx'
 
 const ESTADOS = ['pendiente_agendar', 'pendiente', 'confirmada', 'completada', 'cancelada']
 const TONO = { pendiente_agendar: 'amber', pendiente: 'amber', confirmada: 'blue', completada: 'green', cancelada: 'red' }
@@ -16,13 +16,19 @@ function Detalle({ cita, servicios, onClose, onChanged }) {
   const ui = useUi()
   const [estado, setEstado] = useState(cita.estado)
   const [guardando, setGuardando] = useState(false)
+  // datetime-local trabaja en hora local sin zona; la API guarda hora de Perú.
+  const fechaInicial = cita.fecha_hora ? cita.fecha_hora.slice(0, 16) : ''
+  const [fecha, setFecha] = useState(fechaInicial)
   const servicio = servicios.find((s) => s.id === cita.servicio_id)
 
   async function guardar() {
     setGuardando(true)
     try {
-      await patch(`/api/admin/appointments/${cita.id}`, { estado })
-      ui.ok('Estado actualizado')
+      const cambios = {}
+      if (estado !== cita.estado) cambios.estado = estado
+      if (fecha && fecha !== fechaInicial) cambios.fecha_hora = `${fecha}:00`
+      await patch(`/api/admin/appointments/${cita.id}`, cambios)
+      ui.ok(cambios.fecha_hora ? 'Cita guardada y aviso enviado a Telegram' : 'Cita actualizada')
       onChanged()
       onClose()
     } catch (e) {
@@ -56,13 +62,16 @@ function Detalle({ cita, servicios, onClose, onChanged }) {
         <div className="sm:col-span-2">{fila('Necesidad', cita.necesidad)}</div>
         <div className="sm:col-span-2">{fila('Resumen del chat', cita.resumen_chat)}</div>
       </dl>
-      <div className="mt-6 grid gap-4 border-t border-line pt-5 sm:grid-cols-[1fr_auto] sm:items-end">
+      <div className="mt-6 grid gap-4 border-t border-line pt-5 sm:grid-cols-2 sm:items-end">
+        <Field label="Fecha y hora (reprogramar)" hint="Hora de Perú. Al cambiarla se avisa por Telegram.">
+          <Input type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        </Field>
         <Field label="Estado">
           <Select value={estado} onChange={(e) => setEstado(e.target.value)}>
             {ESTADOS.map((e) => <option key={e} value={e}>{e.replace('_', ' ')}</option>)}
           </Select>
         </Field>
-        <Btn onClick={guardar} loading={guardando} disabled={estado === cita.estado}>Guardar estado</Btn>
+        <Btn className="sm:col-span-2 sm:justify-self-start" onClick={guardar} loading={guardando} disabled={estado === cita.estado && (!fecha || fecha === fechaInicial)}>Guardar cambios</Btn>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <a className="btn btn-primary min-h-11 bg-[#1fae53] px-4 py-2.5 hover:bg-[#1a9a49]" target="_blank" rel="noopener noreferrer"

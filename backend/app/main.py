@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .auth import check_config, require_admin
 from .config import get_settings
+from . import scheduler
 from .database import init_db
 from .routers import admin, chat, public
 from .security import SecurityHeadersMiddleware
@@ -16,6 +17,7 @@ from .security import SecurityHeadersMiddleware
 settings = get_settings()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("nexvora")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # su log INFO incluye la URL (con el token de Telegram)
 
 
 @asynccontextmanager
@@ -23,13 +25,17 @@ async def lifespan(_: FastAPI):
     check_config()
     init_db()
     settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    yield
+    scheduler.iniciar()
+    try:
+        yield
+    finally:
+        scheduler.detener()
 
 
 prod = settings.is_production
 app = FastAPI(
     title="Nexvora Systems API",
-    version="0.4.0",
+    version="0.5.0",
     lifespan=lifespan,
     # En producción no se exponen la documentación ni el esquema.
     docs_url=None if prod else "/docs",

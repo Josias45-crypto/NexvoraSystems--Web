@@ -15,6 +15,9 @@ os.environ.update(
     TRUST_PROXY_HEADERS="false",
     LOGIN_MAX_INTENTOS="5",
     QUOTE_RATE_POR_MIN="1000",
+    SCHEDULER_ENABLED="false",
+    TELEGRAM_BOT_TOKEN="",
+    TELEGRAM_CHAT_ID="",
 )
 
 import pytest  # noqa: E402
@@ -50,3 +53,18 @@ def admin(client):
     csrf = client.cookies.get(CSRF_COOKIE)
     assert csrf
     return client, {"X-CSRF-Token": csrf}
+
+
+@pytest.fixture(autouse=True)
+def telegram_falso(monkeypatch):
+    """Telegram nunca se llama de verdad en las pruebas: se guardan los textos "enviados"."""
+    from app import telegram
+
+    enviados: list[str] = []
+    monkeypatch.setattr(telegram, "enviar_telegram", lambda texto: enviados.append(texto) or True)
+
+    def _prohibido(*a, **k):
+        raise AssertionError("las pruebas no deben llamar a la API real de Telegram")
+
+    monkeypatch.setattr(telegram.httpx, "post", _prohibido)
+    return enviados

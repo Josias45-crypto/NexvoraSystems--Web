@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     OPENROUTER_MODEL: str = ""
     TELEGRAM_BOT_TOKEN: str = ""
     TELEGRAM_CHAT_ID: str = ""
+    # Recordatorio diario de citas (APScheduler dentro del backend). Con varios workers, activarlo en uno solo.
+    SCHEDULER_ENABLED: bool = True
+    RECORDATORIO_HORA: int = 7
 
     DATABASE_URL: str = f"sqlite:///{BACKEND_DIR / 'data' / 'nexvora.db'}"
     UPLOAD_DIR: Path = BACKEND_DIR / "uploads"

@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models as m
+from .. import agenda, telegram
 from .. import schemas as s
 from ..audit import audit
 from ..auth import require_admin
@@ -114,8 +115,33 @@ def _apply_post(obj: m.Post, data: dict, db: Session) -> None:
 def _apply_appointment(obj: m.Appointment, data: dict, db: Session) -> None:
     if data.get("servicio_id") is not None and db.get(m.Service, data["servicio_id"]) is None:
         raise HTTPException(422, "servicio_id no existe")
+    antes = obj.fecha_hora
+    if data.get("fecha_hora") is not None:
+        data["fecha_hora"] = agenda.a_lima_naive(data["fecha_hora"]).replace(second=0, microsecond=0)
     for k, v in data.items():
         setattr(obj, k, v)
+    if obj.estado == "confirmada" and obj.fecha_hora is None:
+        raise HTTPException(422, "Una cita confirmada necesita fecha y hora")
+    if obj.estado == "confirmada" and agenda.hay_choque(db, obj.fecha_hora, obj.id):
+        raise HTTPException(409, "Ya hay otra cita confirmada en ese horario. Elige otro.")
+    # Se avisa por Telegram solo si se guardó bien (ver _appointment_saved).
+    obj._aviso_fecha = (antes, obj.fecha_hora) if obj.fecha_hora is not None and obj.fecha_hora != antes else None
+
+
+def _appointment_saved(obj: m.Appointment) -> None:
+    cambio = getattr(obj, "_aviso_fecha", None)
+    if not cambio:
+        return
+    antes, ahora = cambio
+    obj._aviso_fecha = None
+    if antes is None:
+        titulo, fechas = "📅 Cita agendada desde el panel", f"Fecha y hora: {agenda.texto_fecha_hora(ahora)}"
+    else:
+        titulo = "🔄 Cita reprogramada"
+        fechas = f"Antes: {agenda.texto_fecha_hora(antes)}\nAhora: {agenda.texto_fecha_hora(ahora)}"
+    telegram.enviar_telegram(
+        f"{titulo}\nNombre: {obj.nombre}\nCelular: {obj.celular}\nNegocio: {obj.negocio}\n{fechas}"
+    )
 
 
 router.include_router(
@@ -156,6 +182,7 @@ router.include_router(
         s.AppointmentOut,
         (m.Appointment.fecha_hora.desc(),),
         apply=_apply_appointment,
+        on_saved=_appointment_saved,
     )
 )
 

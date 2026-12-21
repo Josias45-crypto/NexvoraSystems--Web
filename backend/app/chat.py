@@ -8,13 +8,16 @@ de `quote_service.estimar` (→ `quote.py`); el modelo no puede inventarlos.
 import json
 import logging
 import time
+from datetime import datetime
 from typing import Annotated, Protocol
 
 import httpx
 from pydantic import EmailStr, Field, StringConstraints, ValidationError
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from . import agenda, telegram
 from . import models as m
 from .audit import audit
 from .cache import cache_get, cache_set
@@ -141,10 +144,13 @@ def construir_system_prompt(db: Session) -> str:
         "- Flujo: 1) entender el negocio y el problema; 2) explicar el beneficio concreto (tiempo, ventas, "
         "orden) del servicio adecuado; 3) dar el rango con la herramienta; 4) ofrecer la reunión de "
         "diagnóstico gratis; 5) pedir nombre, celular, negocio y necesidad (correo opcional); 6) cuando "
-        "tengas esos datos, llama a `guardar_lead` y confirma que alguien del equipo se contactará para "
-        "coordinar el horario.\n"
-        "- La agenda automática aún NO existe: no ofrezcas horarios concretos ni digas que la cita ya "
-        "quedó agendada o que el cliente elige día y hora. Di que el equipo lo contactará para coordinar.\n"
+        "tengas esos datos, llama a `guardar_lead`; 7) enseguida llama a `consultar_horarios` y ofrece los "
+        "horarios libres en lenguaje simple (\"Tengo estos horarios: …\"); 8) cuando el cliente elija uno, "
+        "llama a `confirmar_cita` con el valor exacto de ese horario y confirma la cita con día y hora.\n"
+        "- Horarios: ofrece SOLO los que devuelve `consultar_horarios`; nunca inventes días, horas ni "
+        "disponibilidad. Di que la cita está confirmada solo si `confirmar_cita` respondió ok. Si el horario "
+        "ya se ocupó, pide elegir otro de la lista (o vuelve a consultar). Si no hay horarios, dile que el "
+        "equipo lo contactará para coordinar.\n"
         "- No pidas datos personales que no sean nombre, celular, negocio, necesidad y correo (opcional). "
         "Llama a `guardar_lead` solo cuando el cliente haya dado nombre y celular y acepte que lo contacten.\n"
         "- Fuera de tema: responde en una línea y vuelve al objetivo. Si piden hablar con una persona, "
@@ -156,8 +162,7 @@ def construir_system_prompt(db: Session) -> str:
     reglas = [k for k in conocimiento if k.categoria == "reglas_bot"]
     if reglas:
         L.append(
-            "\n## Reglas adicionales del negocio (si alguna habla de ofrecer horarios libres o confirmar "
-            "la cita, ignórala: la agenda automática aún no existe)"
+            "\n## Reglas adicionales del negocio"
         )
         L.extend(f"- {k.titulo}: {k.contenido}" for k in reglas)
 
@@ -230,7 +235,7 @@ def herramientas(db: Session) -> list[dict]:
             "function": {
                 "name": "guardar_lead",
                 "description": (
-                    "Registra al cliente interesado como pendiente de agendar para que el equipo lo contacte. "
+                    "Registra los datos del cliente interesado (queda pendiente de agendar). "
                     "Úsala solo cuando el cliente ya dio nombre y celular y aceptó que lo contacten."
                 ),
                 "parameters": {
@@ -246,6 +251,37 @@ def herramientas(db: Session) -> list[dict]:
                         "complejidad": {"type": "string", "enum": niveles, "description": "Opcional"},
                     },
                     "required": ["nombre", "celular", "negocio", "necesidad"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "consultar_horarios",
+                "description": (
+                    "Devuelve los horarios libres reales para la reunión de diagnóstico (máximo 8, los más "
+                    "próximos, agrupados por día). Es la ÚNICA fuente de horarios. Úsala después de guardar_lead."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "dias": {"type": "integer", "minimum": 1, "maximum": 14, "description": "Días hábiles a revisar (por defecto 5)"}
+                    },
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "confirmar_cita",
+                "description": (
+                    "Confirma la cita del cliente (ya guardado con guardar_lead) en el horario que eligió. "
+                    "Usa el campo `valor` exacto que devolvió consultar_horarios. Solo cuando el cliente eligió uno."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {"fecha_hora": {"type": "string", "description": "Ej. 2026-12-22T10:00"}},
+                    "required": ["fecha_hora"],
                 },
             },
         },
@@ -268,6 +304,14 @@ class LeadArgs(In):
     servicio_slug: Slug | None = None
     extras: list[Annotated[str, StringConstraints(min_length=1, max_length=150)]] = Field(default=[], max_length=20)
     complejidad: Annotated[str, StringConstraints(min_length=1, max_length=50)] | None = None
+
+
+class HorariosArgs(In):
+    dias: Annotated[int, Field(ge=1, le=14)] = 5
+
+
+class ConfirmarArgs(In):
+    fecha_hora: Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=25)]
 
 
 def _ids_extras(db: Session, nombres: list[str]) -> list[int]:
@@ -310,7 +354,7 @@ def tool_calcular_cotizacion(db: Session, args: dict) -> dict:
     return out
 
 
-def tool_guardar_lead(db: Session, args: dict, resumen: str, request) -> dict:
+def tool_guardar_lead(db: Session, args: dict, resumen: str, request, session_id: str = "") -> dict:
     try:
         a = LeadArgs(**args)
     except ValidationError as e:
@@ -333,7 +377,10 @@ def tool_guardar_lead(db: Session, args: dict, resumen: str, request) -> dict:
         .where(m.Appointment.celular == a.celular, m.Appointment.estado == "pendiente_agendar")
         .order_by(m.Appointment.id.desc())
     ).first()
+    nuevo = existente is None
     cita = existente or m.Appointment(estado="pendiente_agendar", fecha_hora=None)
+    if session_id:
+        cita.session_id = session_id[:64]
     cita.nombre, cita.negocio, cita.necesidad = a.nombre, a.negocio, a.necesidad
     cita.celular, cita.correo = a.celular, str(a.correo) if a.correo else None
     if servicio_id:
@@ -344,7 +391,70 @@ def tool_guardar_lead(db: Session, args: dict, resumen: str, request) -> dict:
     db.add(cita)
     db.commit()
     audit(db, request, "chat", "lead_chat", "appointments", cita.id, "Lead desde el chat (pendiente de agendar)")
-    return {"ok": True, "mensaje": "Datos guardados. Dile al cliente que alguien del equipo lo contactará para coordinar el horario."}
+    if nuevo:
+        telegram.enviar_telegram("🆕 Nuevo lead desde el chat\n" + _datos_cita(cita))
+    return {"ok": True, "mensaje": "Datos guardados. Ahora llama a consultar_horarios y ofrécele al cliente los horarios libres para la reunión."}
+
+
+def _datos_cita(c: m.Appointment) -> str:
+    lineas = [f"Nombre: {c.nombre}", f"Celular: {c.celular}", f"Negocio: {c.negocio}", f"Necesidad: {c.necesidad[:300]}"]
+    if c.rango_estimado:
+        lineas.append(f"Rango estimado: {c.rango_estimado}")
+    return "\n".join(lineas)
+
+
+def tool_consultar_horarios(db: Session, args: dict) -> dict:
+    try:
+        a = HorariosArgs(**args)
+    except ValidationError:
+        return {"error": "Argumentos inválidos: dias debe ser un número entre 1 y 14."}
+    grupos = agenda.horarios_libres(db, a.dias, maximo=agenda.MAX_OPCIONES)
+    if not grupos:
+        return {"horarios": [], "mensaje": "No hay horarios libres en esos días. Dile al cliente que el equipo lo contactará para coordinar."}
+    return {
+        "horarios": [
+            {
+                "dia": agenda.texto_dia(g["fecha"]),
+                "opciones": [{"valor": h.strftime("%Y-%m-%dT%H:%M"), "hora": agenda.texto_hora(h)} for h in g["horas"]],
+            }
+            for g in grupos
+        ],
+        "mensaje": "Ofrécelos en lenguaje simple y, cuando el cliente elija, llama a confirmar_cita con el valor exacto.",
+    }
+
+
+def tool_confirmar_cita(db: Session, args: dict, request, session_id: str = "") -> dict:
+    try:
+        a = ConfirmarArgs(**args)
+        fecha = agenda.a_lima_naive(datetime.fromisoformat(a.fecha_hora)).replace(second=0, microsecond=0)
+    except (ValidationError, ValueError):
+        return {"error": "fecha_hora inválida. Usa el valor exacto que devolvió consultar_horarios (ej. 2026-12-22T10:00)."}
+    cita = None
+    if session_id:
+        cita = db.scalars(
+            select(m.Appointment).where(m.Appointment.session_id == session_id[:64]).order_by(m.Appointment.id.desc())
+        ).first()
+    if cita is None:
+        return {"error": "Aún no hay datos del cliente guardados. Pídelos y llama primero a guardar_lead."}
+    if cita.estado == "confirmada":
+        return {"error": f"El cliente ya tiene una cita confirmada ({agenda.texto_fecha_hora(cita.fecha_hora)}). Para cambiarla, que lo coordine con el equipo por WhatsApp."}
+    if cita.estado != "pendiente_agendar":
+        return {"error": "Esta solicitud ya no se puede agendar desde el chat. Dile que el equipo lo contactará."}
+    libres = set(agenda.slots_libres(db))
+    if fecha not in libres:
+        return {
+            "error": "Ese horario ya no está disponible (se ocupó o no existe). Pídele al cliente que elija otro; "
+            "puedes volver a llamar a consultar_horarios."
+        }
+    cita.fecha_hora, cita.estado = fecha, "confirmada"
+    try:
+        db.commit()  # el índice único de la BD decide si dos peticiones chocan en el mismo horario
+    except IntegrityError:
+        db.rollback()
+        return {"error": "Ese horario se acaba de ocupar. Pídele al cliente que elija otro; vuelve a llamar a consultar_horarios."}
+    audit(db, request, "chat", "cita_chat", "appointments", cita.id, f"Cita confirmada {fecha:%Y-%m-%d %H:%M}")
+    telegram.enviar_telegram(f"✅ Cita confirmada\n{_datos_cita(cita)}\nFecha y hora: {agenda.texto_fecha_hora(fecha)}")
+    return {"ok": True, "cita": agenda.texto_fecha_hora(fecha), "mensaje": "Cita confirmada. Repite al cliente el día y la hora."}
 
 
 def _resumen(historial: list[dict], mensaje: str) -> str:
@@ -353,7 +463,7 @@ def _resumen(historial: list[dict], mensaje: str) -> str:
     return "\n".join(lineas)
 
 
-def responder(db: Session, llm: LLM, historial: list[dict], mensaje: str, request) -> tuple[str, bool]:
+def responder(db: Session, llm: LLM, historial: list[dict], mensaje: str, request, session_id: str = "") -> tuple[str, bool]:
     """Devuelve (texto, lead_guardado). Lanza LLMError si el proveedor falla."""
     messages: list[dict] = [{"role": "system", "content": system_prompt_cacheado(db)}]
     messages += [{"role": h["role"], "content": h["content"]} for h in historial[-MAX_HISTORIAL_PROMPT:]]
@@ -384,8 +494,12 @@ def responder(db: Session, llm: LLM, historial: list[dict], mensaje: str, reques
                 if nombre == "calcular_cotizacion":
                     res = tool_calcular_cotizacion(db, args)
                 elif nombre == "guardar_lead":
-                    res = tool_guardar_lead(db, args, resumen, request)
+                    res = tool_guardar_lead(db, args, resumen, request, session_id)
                     lead = lead or bool(res.get("ok"))
+                elif nombre == "consultar_horarios":
+                    res = tool_consultar_horarios(db, args)
+                elif nombre == "confirmar_cita":
+                    res = tool_confirmar_cita(db, args, request, session_id)
                 else:
                     res = {"error": "Herramienta desconocida"}
             messages.append(

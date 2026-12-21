@@ -1,9 +1,19 @@
 # Estado del proyecto
 
-**Fase actual:** 4.5 completada → siguiente: **Fase 5 (agenda + Telegram)**.
+**Fase actual:** 5 completada → siguiente: **Fase 6 (Docker + despliegue)**.
 Última actualización: 2026-12-21.
 
 ## Hecho
+### Fase 5 — Agenda + Telegram
+- `app/agenda.py`: horarios libres (Availability − citas `confirmada`, por solapamiento), agrupados por día; hora de Perú (`America/Lima`); no ofrece lo que empieza en <1 h; reserva hasta 30 días; "N días hábiles" = días con algún horario libre.
+- Chat: tools `consultar_horarios(dias=5)` (máx. 8, hasta 3 por día repartidos mañana/tarde) y `confirmar_cita(fecha_hora)`. El lead se liga a la conversación con `appointments.session_id` (migración 0005); `confirmar_cita` solo toca el lead de esa sesión y solo acepta horarios de la lista libre. Prompt y regla `reglas_bot` "Flujo de conversación" actualizados (la migración 0005 reemplaza el texto viejo del seed solo si no fue editado; en BD nuevas ya viene del seed).
+- Sin doble reserva: índice único parcial `uq_cita_confirmada_fecha` (fecha_hora donde estado='confirmada'); si dos peticiones chocan, una recibe "se acaba de ocupar, elige otro".
+- `app/telegram.py`: `enviar_telegram(texto)` con httpx (texto plano, timeout 6 s). Sin token o con error → solo log (sin URL/token); nunca rompe al cliente. `python -m app.telegram "hola"` para probar. El logger `httpx` se sube a WARNING porque su INFO imprime la URL con el token.
+- Avisos: lead nuevo (no en actualizaciones del mismo lead), cita confirmada (con fecha y hora) y "Cita reprogramada" (antes/ahora) desde el panel.
+- Recordatorio diario 7:00 Perú con APScheduler (`app/scheduler.py`, arranca en el lifespan): "Hoy tienes N citas: …"; sin citas no manda nada. `SCHEDULER_ENABLED`, `RECORDATORIO_HORA`.
+- Panel: detalle de cita con fecha/hora editable (reprogramar) + estado; 409 si choca con otra confirmada; confirmar sin fecha → 422. `crud_router` ganó el hook `on_saved` (se ejecuta tras el commit).
+- Tests: 155 (28 nuevos en `tests/test_agenda.py`; Telegram siempre simulado por un fixture autouse que prohíbe la API real). `npm run build` OK, `npm audit` 0, `pip-audit`: solo `setuptools` del venv.
+
 ### Fase 1 — Base backend + docs + conocimiento
 - Sitio antiguo movido a `legacy/` (imágenes conservadas en `legacy/img/`).
 - `CLAUDE.md`, `docs/ESPEC.md`, `docs/ESTADO.md`.
@@ -70,8 +80,16 @@
 - Tests: 88 (11 de cotización + 77 de seguridad: rutas admin sin sesión → 401, login/bloqueo, CSRF, subida falsa, SQLi/XSS, cabeceras, CORS, auditoría).
 - `pip-audit`: sin vulnerabilidades. `npm audit`: 0 vulnerabilidades.
 
+## Decisiones / supuestos de la fase 5
+- Las fechas de citas son hora local de Perú sin zona (naive); si el cliente de la API manda zona, se convierte a Lima.
+- Una cita ocupa un bloque igual a `minutos_por_cita` de ese día; solo las `confirmada` bloquean (pendiente/cancelada/completada no).
+- Si el cliente ya tiene cita confirmada en la sesión, el bot no la cambia (que escriba por WhatsApp); el admin reprograma desde el panel.
+- El aviso de Telegram es síncrono (máx. 6 s) dentro de la petición; si Telegram está caído el chat responde igual.
+- El scheduler corre dentro del proceso: con varios workers de uvicorn habría un recordatorio por worker (poner `SCHEDULER_ENABLED=false` en los demás). Si el servidor está apagado a las 7:00 se manda al encender si pasó menos de 1 h.
+- El bot ya no cae a "el equipo te contactará" salvo que no haya horarios libres.
+
 ## Decisiones / supuestos de la fase 4
-- El bot NO ofrece horarios ni dice que la cita quedó agendada: promete que el equipo contactará para coordinar (la agenda es la fase 5).
+- (Reemplazado en la fase 5) El bot ya ofrece horarios y confirma citas.
 - Rate limit y contador de sesión en memoria (como en fase 3). El tope de 40 mensajes cuenta 20 mensajes del cliente por sesión en 24 h.
 - El prompt mide ~10 000 caracteres (~3 000 tokens) con el seed; crece con el conocimiento que agregues en el panel.
 - Para el modelo, `OPENROUTER_MODEL` (env) tiene prioridad sobre el setting `openrouter_model`. Debe soportar tool calling.
@@ -113,8 +131,8 @@
 - Uploads: solo PNG, JPEG, WEBP, GIF (SVG excluido por seguridad), máx. 5 MB.
 
 ## Sigue
-- Fase 5: agenda (horarios libres, citas públicas con `rate_limit`, el bot ofrece horarios y confirma) + aviso a Telegram (incluir leads `pendiente_agendar`). Fase 6: Docker + despliegue.
+- Fase 6: Docker + Cloudflare Tunnel + Redis + despliegue (`TELEGRAM_*` y `SCHEDULER_ENABLED=true` en un solo worker).
 
 ## Pendientes / ideas
-- Endpoint público de horarios libres y de creación de cita (fase 5).
+- Si algún día se quieren citas desde formularios públicos (fuera del chat), usar `agenda.slots_libres` con `rate_limit()`.
 - Fase 6: servir `frontend/dist` con fallback SPA a `index.html`; sitemap.xml y robots.txt nuevos.

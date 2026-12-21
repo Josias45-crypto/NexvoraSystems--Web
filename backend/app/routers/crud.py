@@ -30,6 +30,7 @@ def crud_router(
     apply: Hook = _default_apply,
     allow_create: bool = True,
     on_delete: Callable[[Any], None] | None = None,
+    on_saved: Callable[[Any], None] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix=f"/{path}", tags=[f"admin:{path}"])
     schema_update = make_update(schema_in)
@@ -73,6 +74,8 @@ def crud_router(
             db.add(obj)
             commit(db, obj)
             audit(db, request, usuario, "crear", path, obj.id)
+            if on_saved:
+                on_saved(obj)
             return obj
 
     @router.patch("/{item_id}", response_model=schema_out)
@@ -91,6 +94,8 @@ def crud_router(
         apply(obj, data, db)
         commit(db, obj)
         audit(db, request, usuario, "editar", path, item_id, "campos: " + ", ".join(sorted(data)))
+        if on_saved:
+            on_saved(obj)
         return obj
 
     @router.delete("/{item_id}", status_code=204)

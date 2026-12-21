@@ -409,7 +409,8 @@ KNOWLEDGE = [
      "Saludar → entender el negocio y el problema → explicar cómo Nexvora lo resuelve y el beneficio "
      "(tiempo, ventas, orden) → dar rango aproximado con la fórmula → aclarar que el precio final se "
      "define en la reunión → proponer reunión gratis → pedir nombre, celular, negocio y necesidad "
-     "(correo opcional) → ofrecer horarios libres → confirmar cita."),
+     "(correo opcional) y guardarlos → ofrecer horarios libres reales (solo los que entrega la herramienta) "
+     "→ cuando el cliente elija uno, confirmar la cita con fecha y hora."),
     ("reglas_bot", "Precios",
      "Nunca dar precio cerrado; siempre un rango aproximado calculado con la fórmula."),
     ("reglas_bot", "Seguridad",

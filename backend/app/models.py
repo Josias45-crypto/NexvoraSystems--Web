@@ -6,12 +6,14 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Table,
     Text,
     Time,
     UniqueConstraint,
+    column,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -122,9 +124,16 @@ class Appointment(Base):
     # pendiente_agendar | pendiente | confirmada | cancelada | completada
     estado: Mapped[str] = mapped_column(String(20), default="pendiente")
     resumen_chat: Mapped[str] = mapped_column(Text, default="")
+    # Sesión del chat que originó el lead (para que confirmar_cita solo toque el lead de esa conversación).
+    session_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     creado: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     servicio: Mapped[Service | None] = relationship()
+
+    # Un solo "confirmada" por horario: la BD decide quién gana si dos peticiones chocan.
+    __table_args__ = (
+        Index("uq_cita_confirmada_fecha", "fecha_hora", unique=True, sqlite_where=column("estado") == "confirmada"),
+    )
 
 
 class Media(Base):

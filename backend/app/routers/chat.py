@@ -59,7 +59,7 @@ def mensaje(body: s.ChatIn, request: Request, db: Session = Depends(get_db), llm
     if revisar(body.mensaje, client_ip(request)):  # antes de OpenRouter: no gasta tokens
         return s.ChatOut(respuesta=RESPUESTA_FILTRO)
     try:
-        texto, lead = responder(db, llm, [t.model_dump() for t in body.historial], body.mensaje, request)
+        texto, lead = responder(db, llm, [t.model_dump() for t in body.historial], body.mensaje, request, body.session_id)
     except LLMError:
         raise HTTPException(503, "El asistente no está disponible. Intenta de nuevo o escríbenos por WhatsApp.")
     return s.ChatOut(respuesta=texto, lead_guardado=lead)
