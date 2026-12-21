@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import { SiteProvider } from './lib/site.jsx'
@@ -11,7 +12,10 @@ import NewsDetail from './pages/NewsDetail.jsx'
 import Contact from './pages/Contact.jsx'
 import NotFound from './pages/NotFound.jsx'
 
-export default function App() {
+// El panel se carga bajo demanda: no pesa en la web pública.
+const AdminApp = lazy(() => import('./admin/AdminApp.jsx'))
+
+function PublicSite() {
   return (
     <SiteProvider>
       <Routes>
@@ -28,5 +32,21 @@ export default function App() {
         </Route>
       </Routes>
     </SiteProvider>
+  )
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route
+        path="admin/*"
+        element={
+          <Suspense fallback={<div className="p-10 text-center text-muted">Cargando panel…</div>}>
+            <AdminApp />
+          </Suspense>
+        }
+      />
+      <Route path="*" element={<PublicSite />} />
+    </Routes>
   )
 }

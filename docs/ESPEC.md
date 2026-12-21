@@ -71,7 +71,22 @@ Claro y profesional (ref. Stripe/Linear): blanco y gris muy claro, azul marino `
 ### Reglas de copy
 Persuasivo y honesto: problema → solución → beneficio (tiempo, ventas, orden). Prohibido inventar años de experiencia, clientes, cifras o testimonios. Español peruano, tuteo, CTAs hacia el diagnóstico gratis.
 
-## 5. Conocimiento del negocio (seed)
+## 5. Panel admin y seguridad (fase 3)
+### Panel (`/admin`, lazy, noindex)
+Login → Inicio · Citas · Textos de la web · Servicios · Extras y complejidad · Bot (conocimiento + simulador) · Novedades · Imágenes · Ajustes (contacto, horario, cotización, disponibilidad). Estilo de la web pública; sidebar en escritorio y menú en móvil; confirmación antes de borrar; avisos de éxito/error. Las listas de textos se editan como filas (el formato `|` es interno).
+
+### Endpoints agregados
+- `PUT /api/admin/settings` — guardado masivo `{valores: {clave: valor}}` con validación por clave (booleanos, % con rango, correo, WhatsApp).
+- `GET /api/admin/audit?limit=` — registro de auditoría.
+- `POST /api/auth/login` devuelve cookies `nexvora_admin` (httpOnly) y `nexvora_csrf` (legible); `POST /api/auth/logout` las borra.
+
+### Seguridad
+Ver "Reglas de seguridad" en `CLAUDE.md`. Resumen: ORM parametrizado; Pydantic estricto (`extra="forbid"`); CSRF double submit en escrituras admin; bcrypt + JWT 8 h + cookie httpOnly/SameSite=Strict/Secure (prod); rate limit de login (5/15 min/IP + bloqueo) y de cotización; subidas validadas por contenido (Pillow), uuid, tamaño y ruta; markdown sanitizado; CSP y demás cabeceras; CORS estricto; `ENV=production` sin docs ni trazas; auditoría; Alembic.
+
+### Variables de entorno nuevas
+`ENV`, `JWT_EXPIRE_HOURS` (8), `TRUST_PROXY_HEADERS`, `LOGIN_MAX_INTENTOS`, `LOGIN_VENTANA_MIN`, `LOGIN_BLOQUEO_MIN`, `QUOTE_RATE_POR_MIN`, `MAX_UPLOAD_MB` (documentadas en `.env.example`).
+
+## 6. Conocimiento del negocio (seed)
 ### Empresa
 Nexvora Systems, empresa de software en Huánuco, Perú. Atiende pequeños y medianos negocios en Huánuco/Tocache (presencial) y todo el Perú (online). Enfoque: asistentes de IA que atienden, venden y agendan 24/7, automatizaciones y software a medida. Diferencial: soluciones a medida, sin plantillas, con IA integrada y soporte continuo.
 

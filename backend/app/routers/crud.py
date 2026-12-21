@@ -1,13 +1,15 @@
-"""Fábrica de routers CRUD para el panel admin."""
+"""Fábrica de routers CRUD para el panel admin (con auditoría)."""
 
 from typing import Any, Callable
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..audit import audit
+from ..auth import require_admin
 from ..database import get_db
 from ..schemas import make_update
 
@@ -43,7 +45,8 @@ def crud_router(
             db.commit()
         except IntegrityError as e:
             db.rollback()
-            raise HTTPException(409, f"Conflicto de datos: {e.orig}") from e
+            # Sin detalles de la BD al cliente.
+            raise HTTPException(409, "Ya existe un registro con esos datos o hay datos relacionados.") from e
         db.refresh(obj)
         return obj
 
@@ -59,24 +62,49 @@ def crud_router(
     if allow_create:
 
         @router.post("", response_model=schema_out, status_code=201)
-        def create_item(body: schema_in, db: Session = Depends(get_db)):  # type: ignore[valid-type]
+        def create_item(
+            body: schema_in,  # type: ignore[valid-type]
+            request: Request,
+            db: Session = Depends(get_db),
+            usuario: str = Depends(require_admin),
+        ):
             obj = model()
             apply(obj, body.model_dump(), db)
             db.add(obj)
-            return commit(db, obj)
+            commit(db, obj)
+            audit(db, request, usuario, "crear", path, obj.id)
+            return obj
 
     @router.patch("/{item_id}", response_model=schema_out)
-    def update_item(item_id: int, body: schema_update, db: Session = Depends(get_db)):  # type: ignore[valid-type]
+    def update_item(
+        item_id: int,
+        body: schema_update,  # type: ignore[valid-type]
+        request: Request,
+        db: Session = Depends(get_db),
+        usuario: str = Depends(require_admin),
+    ):
         obj = get_or_404(db, item_id)
-        apply(obj, body.model_dump(exclude_unset=True), db)
-        return commit(db, obj)
+        data = body.model_dump(exclude_unset=True)
+        nulos = [k for k, v in data.items() if v is None and k in schema_update.__no_nulos__]
+        if nulos:
+            raise HTTPException(422, f"Estos campos no pueden ser nulos: {', '.join(nulos)}")
+        apply(obj, data, db)
+        commit(db, obj)
+        audit(db, request, usuario, "editar", path, item_id, "campos: " + ", ".join(sorted(data)))
+        return obj
 
     @router.delete("/{item_id}", status_code=204)
-    def delete_item(item_id: int, db: Session = Depends(get_db)):
+    def delete_item(
+        item_id: int,
+        request: Request,
+        db: Session = Depends(get_db),
+        usuario: str = Depends(require_admin),
+    ):
         obj = get_or_404(db, item_id)
         db.delete(obj)
         db.commit()
         if on_delete:
             on_delete(obj)
+        audit(db, request, usuario, "borrar", path, item_id)
 
     return router

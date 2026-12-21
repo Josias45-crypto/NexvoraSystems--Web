@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import Markdown from 'react-markdown'
+import Markdown from '../components/Markdown.jsx'
 import { ArrowLeft } from 'lucide-react'
 import Seo from '../components/Seo.jsx'
 import Reveal from '../components/Reveal.jsx'
@@ -8,19 +8,6 @@ import { PageLoading, ErrorState } from '../components/States.jsx'
 import NotFound from './NotFound.jsx'
 import { useApi } from '../lib/api.js'
 import { fecha } from '../lib/format.js'
-
-const mdComponents = {
-  a: ({ href = '', children, ...props }) => {
-    if (href.startsWith('/')) return <Link to={href}>{children}</Link>
-    return (
-      <a href={href} target="_blank" rel="noopener noreferrer" {...props}>
-        {children}
-      </a>
-    )
-  },
-  // El título del post es el h1; los "#" del markdown bajan a h2.
-  h1: ({ children }) => <h2>{children}</h2>,
-}
 
 export default function NewsDetail() {
   const { slug } = useParams()
@@ -57,7 +44,7 @@ export default function NewsDetail() {
             <img src={p.imagen_url} alt="" className="mb-10 w-full rounded-2xl border border-line object-cover" />
           )}
           <div className="prose-nx">
-            <Markdown components={mdComponents}>{p.contenido}</Markdown>
+            <Markdown>{p.contenido}</Markdown>
           </div>
         </div>
       </article>

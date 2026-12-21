@@ -1,7 +1,7 @@
 # Estado del proyecto
 
-**Fase actual:** 2 completada → siguiente: **Fase 3 (panel admin)**.
-Última actualización: 2026-12-20.
+**Fase actual:** 3 completada → siguiente: **Fase 4 (chat IA)**.
+Última actualización: 2026-12-21.
 
 ## Hecho
 ### Fase 1 — Base backend + docs + conocimiento
@@ -30,6 +30,29 @@
   - Todo el contenido viene de la API; SEO por página (title, description, OG, canonical), `lang="es-PE"`, favicon/og-image desde el logo.
   - Proxy de Vite: `/api` y `/uploads` → `localhost:8000` (configurable con `VITE_BACKEND_URL`).
 
+### Fase 3 — Panel admin + seguridad
+- Panel en `frontend/src/admin` (ruta `/admin`, cargado con `lazy`, chunk aparte de ~78 KB). Secciones: Inicio, Citas, Textos de la web
+  (por sección; listas como filas con agregar/quitar/reordenar, sin mostrar `|`), Servicios (con imágenes), Extras y complejidad,
+  Bot (conocimiento por categoría + simulador de cotización), Novedades (editor markdown + vista previa), Imágenes (galería + foto del
+  fundador en un clic), Ajustes (contacto, horario, cotización, disponibilidad semanal, actividad reciente).
+- Backend: CSRF double submit, rate limit de login (5 fallos / 15 min por IP, bloqueo 15 min) y de `/api/quote/estimate`,
+  cabeceras de seguridad, CORS estricto, modo producción, auditoría (`audit_log`, `GET /api/admin/audit`), `PUT /api/admin/settings`
+  (guardado masivo con validación por clave), subida validada con Pillow, esquemas Pydantic estrictos (`extra="forbid"`).
+- Alembic: migraciones 0001–0003 aplicadas al arrancar; las BD creadas en fases 1–2 se estampan automáticamente. Se eliminó el parche `_add_missing_columns`.
+- Tests: 88 (11 de cotización + 77 de seguridad: rutas admin sin sesión → 401, login/bloqueo, CSRF, subida falsa, SQLi/XSS, cabeceras, CORS, auditoría).
+- `pip-audit`: sin vulnerabilidades. `npm audit`: 0 vulnerabilidades.
+
+## Decisiones / supuestos de la fase 3
+- Rate limit y bloqueo en memoria (un solo proceso/worker; se reinician al reiniciar). Suficiente para el servidor casero; con varios workers habría que moverlo a la BD.
+- Detrás de Cloudflare Tunnel poner `TRUST_PROXY_HEADERS=true` (IP real); solo si el backend no es accesible directo desde internet.
+- Sesión de 8 h (`JWT_EXPIRE_HOURS`). Al expirar, el panel vuelve al login con aviso.
+- Las listas de textos se guardan igual que antes (`a | b` por línea); el panel convierte y reemplaza cualquier `|` escrito por `/`.
+- Al subir una foto de perfil se borran las anteriores. SVG no se acepta. Límite 5 MB y 40 MP.
+- El simulador usa el endpoint público de cotización (misma fórmula que el bot).
+- Imágenes de servicios = Media `uso="servicio_<slug>"`; portada de novedad se elige de la galería.
+- CSP del frontend: meta en el build + cabeceras en `vite preview`; en producción hay que enviarla desde el servidor web (fase 6). No hay sitemap nuevo todavía: `/admin` y `/api` están en `robots.txt`.
+- La API devuelve 422 con `{detail, errores:[{campo, mensaje}]}` sin eco del valor enviado.
+
 ## Decisiones / supuestos de la fase 2
 - Listas editables en settings `texto_*`: un elemento por línea, campos separados por ` | `
   (ej. `texto_problemas`: `título | problema | solución`; `texto_proceso_pasos`: `título | descripción`).
@@ -50,14 +73,12 @@
 - Settings públicos: los que empiezan con `empresa_`, `contacto_`, `horario_`, `fundador_`, `texto_`.
 - Si `precio_lanzamiento_activo=true`, `/api/quote/estimate` devuelve además el rango con descuento.
 - Foto del fundador: última Media con `uso="foto_perfil"`.
-- Sin migraciones (Alembic) todavía: las tablas se crean con `create_all`.
+- Migraciones con Alembic desde la fase 3 (antes `create_all`).
 - Uploads: solo PNG, JPEG, WEBP, GIF (SVG excluido por seguridad), máx. 5 MB.
 
 ## Sigue
-- **Fase 3:** panel admin (incluir posts, subida de imágenes para posts/servicios y edición de los textos `texto_*`).
 - Fase 4: chat IA en `<ChatWidget/>`. Fase 4: chat IA. Fase 5: agenda + Telegram. Fase 6: Docker + despliegue.
 
 ## Pendientes / ideas
 - Endpoint público de horarios libres y de creación de cita (fase 5).
-- Considerar Alembic antes de producción (fase 6).
 - Fase 6: servir `frontend/dist` con fallback SPA a `index.html`; sitemap.xml y robots.txt nuevos.

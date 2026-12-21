@@ -162,3 +162,18 @@ class Post(Base):
     @property
     def imagen_url(self) -> str | None:
         return self.imagen.url if self.imagen else None
+
+
+class AuditLog(Base):
+    """Registro de auditoría: logins y cambios en el admin (quién, qué, cuándo, IP)."""
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fecha: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
+    usuario: Mapped[str] = mapped_column(String(100), default="")
+    accion: Mapped[str] = mapped_column(String(40), index=True)  # login_ok, login_fallido, crear, editar, borrar, subir
+    entidad: Mapped[str] = mapped_column(String(60), default="")
+    entidad_id: Mapped[str] = mapped_column(String(60), default="")
+    detalle: Mapped[str] = mapped_column(Text, default="")
+    ip: Mapped[str] = mapped_column(String(64), default="")

@@ -1,14 +1,21 @@
+import hmac
+import logging
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 
 import bcrypt
 import jwt
-from fastapi import Cookie, HTTPException, status
+from fastapi import Cookie, Header, HTTPException, Request, status
 
 from .config import get_settings
+from .security import CSRF_COOKIE, UNSAFE_METHODS, new_csrf_token, tokens_equal
 
 COOKIE_NAME = "nexvora_admin"
 ALGORITHM = "HS256"
+log = logging.getLogger("nexvora.auth")
+
+# Hash ficticio para que un usuario inexistente tarde lo mismo que uno real (no revela si existe).
+_DUMMY_HASH = bcrypt.hashpw(b"nexvora-dummy-password", bcrypt.gensalt())
 
 
 @lru_cache
@@ -18,6 +25,8 @@ def _admin_hash() -> bytes:
         raise RuntimeError("ADMIN_PASSWORD no está definido en .env")
     if pwd.startswith(("$2a$", "$2b$", "$2y$")):
         return pwd.encode()
+    if get_settings().is_production:
+        raise RuntimeError("En producción ADMIN_PASSWORD debe ser un hash bcrypt")
     return bcrypt.hashpw(pwd.encode(), bcrypt.gensalt())
 
 
@@ -28,24 +37,50 @@ def _secret() -> str:
     return secret
 
 
+def check_config() -> None:
+    """Falla al arrancar si faltan secretos (no esperar al primer login)."""
+    _secret()
+    _admin_hash()
+
+
 def verify_credentials(usuario: str, password: str) -> bool:
-    ok_user = usuario == get_settings().ADMIN_USER
-    ok_pwd = bcrypt.checkpw(password.encode(), _admin_hash())
+    ok_user = hmac.compare_digest(usuario.encode(), get_settings().ADMIN_USER.encode())
+    # bcrypt siempre se ejecuta (tiempo constante con o sin usuario válido).
+    ok_pwd = bcrypt.checkpw(password.encode()[:72], _admin_hash() if ok_user else _DUMMY_HASH)
     return ok_user and ok_pwd
 
 
-def create_token(usuario: str) -> str:
+def create_session(usuario: str) -> tuple[str, str]:
+    """Devuelve (jwt, csrf). El token CSRF va firmado dentro del JWT y también en una cookie legible."""
+    csrf = new_csrf_token()
     exp = datetime.now(timezone.utc) + timedelta(hours=get_settings().JWT_EXPIRE_HOURS)
-    return jwt.encode({"sub": usuario, "exp": exp}, _secret(), algorithm=ALGORITHM)
+    token = jwt.encode({"sub": usuario, "exp": exp, "csrf": csrf}, _secret(), algorithm=ALGORITHM)
+    return token, csrf
 
 
-def require_admin(token: str | None = Cookie(default=None, alias=COOKIE_NAME)) -> str:
+def _decode(token: str | None) -> dict:
     if not token:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "No autenticado")
     try:
-        payload = jwt.decode(token, _secret(), algorithms=[ALGORITHM])
+        payload = jwt.decode(
+            token, _secret(), algorithms=[ALGORITHM], options={"require": ["exp", "sub", "csrf"]}
+        )
     except jwt.PyJWTError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sesión inválida o expirada")
-    if payload.get("sub") != get_settings().ADMIN_USER:
+    if not hmac.compare_digest(str(payload.get("sub")), get_settings().ADMIN_USER):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sesión inválida")
+    return payload
+
+
+def require_admin(
+    request: Request,
+    token: str | None = Cookie(default=None, alias=COOKIE_NAME),
+    csrf_cookie: str | None = Cookie(default=None, alias=CSRF_COOKIE),
+    csrf_header: str | None = Header(default=None, alias="X-CSRF-Token"),
+) -> str:
+    """Sesión válida obligatoria; en métodos que escriben, además token CSRF (double submit firmado)."""
+    payload = _decode(token)
+    if request.method in UNSAFE_METHODS:
+        if not (tokens_equal(csrf_header, csrf_cookie) and tokens_equal(csrf_header, payload["csrf"])):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Token CSRF inválido o ausente")
     return payload["sub"]

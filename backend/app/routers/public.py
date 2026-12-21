@@ -1,13 +1,15 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import models as m
 from .. import schemas as s
-from ..auth import COOKIE_NAME, create_token, verify_credentials
+from ..audit import audit
+from ..auth import COOKIE_NAME, create_session, verify_credentials
 from ..config import get_settings
 from ..database import get_db
 from ..quote import calcular_rango
+from ..security import CSRF_COOKIE, client_ip, login_guard, rate_limit
 
 router = APIRouter(prefix="/api")
 
@@ -63,7 +65,7 @@ def public_site(db: Session = Depends(get_db)):
 
 
 @router.get("/public/services/{slug}", response_model=s.ServicePublic)
-def public_service(slug: str, db: Session = Depends(get_db)):
+def public_service(slug: str = Path(max_length=150), db: Session = Depends(get_db)):
     servicio = db.scalars(
         select(m.Service).where(m.Service.slug == slug, m.Service.activo.is_(True))
     ).first()
@@ -114,14 +116,18 @@ def public_posts(
 
 
 @router.get("/public/posts/{slug}", response_model=s.PostPublic)
-def public_post(slug: str, db: Session = Depends(get_db)):
+def public_post(slug: str = Path(max_length=200), db: Session = Depends(get_db)):
     post = db.scalars(_posts_publicados().where(m.Post.slug == slug)).first()
     if post is None:
         raise HTTPException(404, "Novedad no encontrada")
     return post
 
 
-@router.post("/quote/estimate", response_model=s.QuoteOut)
+def _quote_limit(request: Request) -> None:
+    rate_limit("quote", get_settings().QUOTE_RATE_POR_MIN, 60)(request)
+
+
+@router.post("/quote/estimate", response_model=s.QuoteOut, dependencies=[Depends(_quote_limit)])
 def quote_estimate(body: s.QuoteIn, db: Session = Depends(get_db)):
     servicio = db.scalars(
         select(m.Service).where(m.Service.slug == body.servicio, m.Service.activo.is_(True))
@@ -135,7 +141,7 @@ def quote_estimate(body: s.QuoteIn, db: Session = Depends(get_db)):
         nivel = db.get(m.ComplexityLevel, int(body.complejidad))
     else:
         nivel = db.scalars(
-            select(m.ComplexityLevel).where(m.ComplexityLevel.nombre.ilike(body.complejidad))
+            select(m.ComplexityLevel).where(func.lower(m.ComplexityLevel.nombre) == str(body.complejidad).lower())
         ).first()
     if nivel is None:
         raise HTTPException(404, "Nivel de complejidad no encontrado")
@@ -177,24 +183,39 @@ def quote_estimate(body: s.QuoteIn, db: Session = Depends(get_db)):
 
 
 # --- Auth admin ---
+CREDENCIALES_INVALIDAS = "Credenciales inválidas"
+
+
 @router.post("/auth/login")
-def login(body: s.LoginIn, response: Response):
+def login(body: s.LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    ip = client_ip(request)
+    espera = login_guard.segundos_bloqueo(ip)
+    if espera:
+        raise HTTPException(
+            429,
+            f"Demasiados intentos. Intenta de nuevo en {max(1, round(espera / 60))} min.",
+            headers={"Retry-After": str(espera)},
+        )
     if not verify_credentials(body.usuario, body.password):
-        raise HTTPException(401, "Usuario o contraseña incorrectos")
+        login_guard.registrar_fallo(ip)
+        # Solo se registra el usuario intentado (recortado), nunca la contraseña.
+        audit(db, request, body.usuario[:50], "login_fallido", "auth")
+        raise HTTPException(401, CREDENCIALES_INVALIDAS)
+
+    login_guard.registrar_exito(ip)
+    audit(db, request, body.usuario, "login_ok", "auth")
     cfg = get_settings()
-    response.set_cookie(
-        COOKIE_NAME,
-        create_token(body.usuario),
-        httponly=True,
-        secure=cfg.COOKIE_SECURE,
-        samesite="strict",
-        max_age=cfg.JWT_EXPIRE_HOURS * 3600,
-        path="/",
-    )
+    token, csrf = create_session(body.usuario)
+    comunes = dict(secure=cfg.cookie_secure, samesite="strict", max_age=cfg.JWT_EXPIRE_HOURS * 3600, path="/")
+    response.set_cookie(COOKIE_NAME, token, httponly=True, **comunes)
+    # Cookie legible por el frontend para enviar X-CSRF-Token (double submit; también va firmado en el JWT).
+    response.set_cookie(CSRF_COOKIE, csrf, httponly=False, **comunes)
     return {"ok": True, "usuario": body.usuario}
 
 
 @router.post("/auth/logout")
 def logout(response: Response):
-    response.delete_cookie(COOKIE_NAME, path="/")
+    cfg = get_settings()
+    for nombre in (COOKIE_NAME, CSRF_COOKIE):
+        response.delete_cookie(nombre, path="/", secure=cfg.cookie_secure, samesite="strict")
     return {"ok": True}
