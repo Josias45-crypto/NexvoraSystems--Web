@@ -21,3 +21,8 @@ def test_seed_no_pisa_ni_duplica(client):
     with SessionLocal() as db:
         assert db.query(Media).count() == n
     assert len(list(Path(seed.SEED_MEDIA).glob("*.webp"))) == 15
+
+
+def test_servicio_boticasalud_usa_imagenes_nuevas(client):
+    imgs = client.get("/api/public/services/boticasalud").json()["imagenes"]
+    assert imgs and all(u.startswith("/uploads/producto-boticasalud-") for u in imgs)

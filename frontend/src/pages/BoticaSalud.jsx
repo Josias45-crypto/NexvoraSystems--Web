@@ -69,9 +69,10 @@ export default function BoticaSalud() {
             <Reveal delay={120}>
               <img
                 src={principal}
-                alt="Captura de pantalla de BoticaSalud: registro de ventas del día"
+                alt="Pantalla de ejemplo de BoticaSalud: caja de una farmacia"
                 className="w-full rounded-2xl border border-white/15 shadow-2xl"
               />
+              <p className="mt-2 text-center text-xs text-white/60">Ejemplo ilustrativo</p>
             </Reveal>
           )}
         </div>
@@ -106,10 +107,11 @@ export default function BoticaSalud() {
               <Reveal key={src}>
                 <img
                   src={src}
-                  alt={`Captura de pantalla de BoticaSalud ${i + 2}: reportes y control del negocio`}
+                  alt={`Pantalla de ejemplo de BoticaSalud ${i + 2}: inventario y control del negocio`}
                   loading="lazy"
                   className="mx-auto w-full max-w-4xl rounded-2xl border border-line shadow-xl"
                 />
+                <p className="mt-2 text-center text-xs text-muted">Ejemplo ilustrativo</p>
               </Reveal>
             ))}
           </div>

@@ -248,10 +248,7 @@ PLAZOS = {
 }
 
 # Imágenes reutilizadas de legacy/img → uploads/ (Media). uso "servicio_<slug>" = galería del servicio.
-MEDIA = [
-    ("VendeMas App.webp", "seed-vendemas-venta.png", "image/png", "servicio_boticasalud"),
-    ("reportedel dia VendeMasApp.webp", "seed-vendemas-reporte.png", "image/png", "servicio_boticasalud"),
-]
+MEDIA: list[tuple[str, str, str, str]] = []  # (origen en legacy/img, archivo, tipo, uso); vacío: las capturas antiguas de BoticaSalud se retiraron
 
 POSTS = [
     dict(

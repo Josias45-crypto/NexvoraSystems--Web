@@ -77,6 +77,10 @@ def public_service(slug: str = Path(max_length=150), db: Session = Depends(get_d
     imagenes = db.scalars(
         select(m.Media).where(m.Media.uso == f"servicio_{slug}").order_by(m.Media.id)
     ).all()
+    if not imagenes:  # sin galería propia: las del producto con el mismo slug (producto_<slug>)
+        imagenes = db.scalars(
+            select(m.Media).where(m.Media.uso == f"producto_{slug}").order_by(m.Media.id)
+        ).all()
     data = s.ServiceOut.model_validate(servicio).model_dump()
     return s.ServicePublic(
         **data,
