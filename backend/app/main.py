@@ -9,9 +9,9 @@ from fastapi.staticfiles import StaticFiles
 
 from .auth import check_config, require_admin
 from .config import get_settings
-from . import scheduler
+from . import scheduler, sitebuild
 from .database import init_db
-from .routers import admin, chat, public
+from .routers import admin, chat, public, site
 from .security import SecurityHeadersMiddleware
 
 settings = get_settings()
@@ -26,6 +26,7 @@ async def lifespan(_: FastAPI):
     init_db()
     settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     scheduler.iniciar()
+    sitebuild.build_al_arrancar()
     try:
         yield
     finally:
@@ -84,3 +85,6 @@ settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 # StaticFiles solo sirve archivos (nunca ejecuta) y fija Content-Type por extensión;
 # la extensión la decide el servidor según el contenido real validado con Pillow.
 app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
+
+# Al final: el sitio (frontend/dist) responde todo lo que no sea /api ni /uploads.
+app.include_router(site.router)

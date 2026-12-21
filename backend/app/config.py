@@ -36,7 +36,8 @@ class Settings(BaseSettings):
     MAX_UPLOAD_MB: int = 5
     CORS_ORIGINS: str = "http://localhost:5173"
 
-    # Detrás de Cloudflare Tunnel: true para tomar la IP real de CF-Connecting-IP / X-Forwarded-For.
+    # Detrás de Cloudflare Tunnel: true para tomar la IP real de CF-Connecting-IP / X-Forwarded-For
+    # (solo si la conexión directa viene de una red privada/loopback).
     TRUST_PROXY_HEADERS: bool = False
     # Fuerza bruta en el login: N fallos en VENTANA minutos por IP → bloqueo de BLOQUEO minutos.
     LOGIN_MAX_INTENTOS: int = 5
@@ -55,6 +56,17 @@ class Settings(BaseSettings):
     # Redis opcional (rate limit + caché del prompt). Vacío = todo en memoria, como antes.
     REDIS_URL: str = ""
     PROMPT_CACHE_SEG: int = 120
+
+    # Sitio web (fase 6): el backend sirve frontend/dist y puede reconstruirlo (botón del panel).
+    FRONTEND_DIR: Path = ROOT_DIR / "frontend"
+    # Genera el build al arrancar si no existe (Docker lo activa).
+    BUILD_ON_START: bool = False
+    # URL con la que el pre-renderizado lee la API desde dentro del contenedor.
+    BUILD_BACKEND_URL: str = "http://127.0.0.1:8000"
+    # URL pública para canonical, Open Graph, JSON-LD y sitemap.
+    SITE_URL: str = "https://nexvoraperu.com"
+    # Estado de la última reconstrucción (JSON); por defecto junto a la BD, en el volumen de datos.
+    BUILD_STATE_FILE: Path = BACKEND_DIR / "data" / "site_build.json"
 
     @property
     def is_production(self) -> bool:

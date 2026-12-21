@@ -1,0 +1,28 @@
+# Secretos y datos locales: nunca entran a la imagen
+.env
+*.env
+!.env.example
+**/.env
+backend/data
+backend/uploads
+
+# Dependencias y artefactos (se reinstalan/generan dentro de la imagen)
+**/node_modules
+**/.venv
+**/venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+frontend/dist
+frontend/dist-build
+frontend/dist-old
+
+# No hacen falta en la imagen
+.git
+.gitignore
+docs
+README.md
+docker-compose*.yml
+legacy/*
+!legacy/img
+**/.DS_Store

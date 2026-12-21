@@ -1,6 +1,7 @@
 """Utilidades de seguridad: IP del cliente, rate limit, CSRF y cabeceras HTTP."""
 
 import hmac
+import ipaddress
 import secrets
 import threading
 import time
@@ -17,14 +18,33 @@ CSRF_HEADER = "X-CSRF-Token"
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
+def _ip_valida(valor: str | None) -> str | None:
+    try:
+        return str(ipaddress.ip_address((valor or "").strip()))
+    except ValueError:
+        return None
+
+
 def client_ip(request: Request) -> str:
+    """IP del visitante. Con TRUST_PROXY_HEADERS (detrás del túnel de Cloudflare) se lee de las cabeceras,
+    pero solo si la conexión directa viene de una red privada/loopback (el proxy); desde una IP pública
+    se ignoran, así nadie puede falsear su IP.
+
+    Orden: CF-Connecting-IP (Cloudflare la sobrescribe siempre) → X-Forwarded-For, tomando la entrada más
+    a la derecha (la que añadió Cloudflare; las de la izquierda las puede escribir el cliente)."""
+    directa = request.client.host if request.client else ""
     if get_settings().TRUST_PROXY_HEADERS:
-        ip = request.headers.get("cf-connecting-ip") or (
-            request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-        )
-        if ip:
-            return ip[:64]
-    return request.client.host if request.client else "desconocida"
+        peer = _ip_valida(directa)
+        if peer and not ipaddress.ip_address(peer).is_global:
+            ip = _ip_valida(request.headers.get("cf-connecting-ip"))
+            if not ip:
+                for parte in reversed(request.headers.get("x-forwarded-for", "").split(",")):
+                    ip = _ip_valida(parte)
+                    if ip:
+                        break
+            if ip:
+                return ip
+    return directa or "desconocida"
 
 
 def new_csrf_token() -> str:
@@ -169,8 +189,22 @@ def rate_limit(nombre: str, limite: int, ventana_seg: int):
 
 
 # --- Cabeceras de seguridad ---
-# CSP para la API y /uploads (no sirven HTML). La CSP del frontend está en frontend/vite.config.js
-# (preview) y debe replicarse en el servidor web de producción (fase 6).
+# CSP para la API y /uploads (no sirven HTML). FRONTEND_CSP es la del sitio y /admin: replica la de
+# frontend/vite.config.js (mantener ambas iguales; la cubre un test).
+FRONTEND_CSP = "; ".join(
+    [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data:",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ]
+)
 API_CSP = "default-src 'none'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 UPLOADS_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox; frame-ancestors 'none'"
 PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
@@ -189,8 +223,12 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         h.setdefault("Cross-Origin-Resource-Policy", "same-origin")
         if path.startswith("/uploads/"):
             h["Content-Security-Policy"] = UPLOADS_CSP
-        elif not path.startswith(("/docs", "/redoc")):  # Swagger (solo desarrollo) usa CDN
+        elif path.startswith("/api/"):
             h["Content-Security-Policy"] = API_CSP
+        elif not path.startswith(("/docs", "/redoc")):  # Swagger (solo desarrollo) usa CDN
+            h["Content-Security-Policy"] = FRONTEND_CSP  # sitio estático, /admin y 404 del servidor
+        if path.startswith("/admin"):
+            h["X-Robots-Tag"] = "noindex, nofollow"
         if path.startswith("/api/"):
             h.setdefault("Cache-Control", "no-store")
             if path.startswith(("/api/admin", "/api/auth")):

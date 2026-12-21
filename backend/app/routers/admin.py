@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models as m
-from .. import agenda, telegram
+from .. import agenda, sitebuild, telegram
 from .. import schemas as s
 from ..audit import audit
 from ..auth import require_admin
@@ -83,6 +83,21 @@ def settings_bulk(
     db.commit()
     audit(db, request, usuario, "editar", "settings", "", "claves: " + ", ".join(sorted(limpios)))
     return db.scalars(select(m.Setting).order_by(m.Setting.clave)).all()
+
+
+@router.get("/site/build", tags=["admin:sitio"])
+def site_build_estado():
+    """Estado de la última reconstrucción del sitio (build del frontend + pre-renderizado)."""
+    return sitebuild.estado()
+
+
+@router.post("/site/build", status_code=202, tags=["admin:sitio"])
+def site_build_iniciar(request: Request, db: Session = Depends(get_db), usuario: str = Depends(require_admin)):
+    """Dispara la reconstrucción en segundo plano. 409 si ya hay una en curso."""
+    if not sitebuild.iniciar("panel"):
+        raise HTTPException(409, "Ya hay una reconstrucción en curso.")
+    audit(db, request, usuario, "reconstruir", "sitio")
+    return sitebuild.estado()
 
 
 def _apply_extra(obj: m.Extra, data: dict, db: Session) -> None:

@@ -16,6 +16,8 @@ os.environ.update(
     LOGIN_MAX_INTENTOS="5",
     QUOTE_RATE_POR_MIN="1000",
     SCHEDULER_ENABLED="false",
+    BUILD_ON_START="false",
+    REDIS_URL="",
     TELEGRAM_BOT_TOKEN="",
     TELEGRAM_CHAT_ID="",
 )

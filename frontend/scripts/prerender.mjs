@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const DIST = path.join(RAIZ, 'dist')
+const DIST = process.env.DIST_DIR ? path.resolve(process.env.DIST_DIR) : path.join(RAIZ, 'dist')
 const BACKEND = (process.env.BACKEND_URL || process.env.VITE_BACKEND_URL || 'http://localhost:8000').replace(/\/+$/, '')
 const SITE_URL = (process.env.VITE_SITE_URL || 'https://nexvoraperu.com').replace(/\/+$/, '')
 
@@ -79,11 +79,14 @@ const ORIGEN = `http://127.0.0.1:${servidor.address().port}`
 
 // --- 3) Chromium headless ---
 async function lanzar() {
-  const intentos = [{}, { channel: 'chrome' }, process.env.PRERENDER_CHROME ? { executablePath: process.env.PRERENDER_CHROME } : null].filter(Boolean)
+  const propio = process.env.PRERENDER_CHROME ? { executablePath: process.env.PRERENDER_CHROME } : null
+  const intentos = [propio, {}, { channel: 'chrome' }].filter(Boolean)
   let ultimo
   for (const o of intentos) {
     try {
-      return await chromium.launch({ headless: true, ...o })
+      // En Docker (PRERENDER_NO_SANDBOX=1) Chromium no puede usar su sandbox ni /dev/shm de 64 MB; solo abre nuestra propia página local.
+      const args = process.env.PRERENDER_NO_SANDBOX === '1' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []
+      return await chromium.launch({ headless: true, args, ...o })
     } catch (e) {
       ultimo = e
     }

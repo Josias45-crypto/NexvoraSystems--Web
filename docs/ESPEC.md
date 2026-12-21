@@ -149,3 +149,12 @@ El precio final y el comprobante se confirman en la reunión.
 - Mensaje máx. 400 caracteres (esquema y `maxLength` del input). Por sesión: 20 mensajes/10 min y 40 por conversación; por IP: 3 conversaciones nuevas (`/api/chat/welcome`) cada 10 min.
 - `app/chat_filter.py` rechaza antes de OpenRouter: manipulación del bot, código/marcado/SQL e inputs repetitivos o sin sentido. Respuesta fija "Cuéntame en pocas palabras qué necesitas para tu negocio 🙂"; el intento se registra en el log (solo los primeros 80 caracteres).
 - Redis opcional (`REDIS_URL`): rate limit público compartido y caché de 2 min del prompt. Sin `REDIS_URL` todo es en memoria.
+
+## Docker y despliegue (fase 6)
+- **Una imagen** (`Dockerfile`): API FastAPI + sitio (Vite + pre-renderizado) + Node y Chromium en runtime para reconstruir. El backend sirve `/api/*`, `/uploads/*` y el sitio desde `frontend/dist` (`archivo → carpeta/index.html → 200.html`).
+- **Compose**: `nexvora-web` en `127.0.0.1:8012→8000` (como nexvora-learning y redchat-web) y `nexvora-redis` (`redis:alpine`, sin puerto publicado). Volúmenes: datos (SQLite), uploads, redis. `.env` real en la raíz del repo del servidor (no se commitea).
+- **Arranque**: migraciones → seed idempotente → uvicorn con 1 worker; si falta el build, se genera en segundo plano con la API ya arriba.
+- **Reconstrucción manual** (opción B): `POST /api/admin/site/build` (202/409) y `GET /api/admin/site/build` (estado, última vez, mensaje de error). Panel: Ajustes → Sitio web → "Reconstruir sitio". Un build a la vez; solo se publica si termina bien.
+- **Seguridad**: IP real tras el túnel (`TRUST_PROXY_HEADERS`: `CF-Connecting-IP` / `X-Forwarded-For` más a la derecha, solo desde red privada); CSP como cabecera HTTP en todas las respuestas (sitio, API, uploads); `/admin` con `X-Robots-Tag: noindex`.
+- **Cloudflare (manual)**: Public Hostname `nexvoraperu.com` → `http://localhost:8012`; `www` redirige a la raíz.
+- Variables nuevas: `SITE_URL`, `BUILD_ON_START`, `BUILD_BACKEND_URL`, `FRONTEND_DIR`, `BUILD_STATE_FILE`.

@@ -9,7 +9,8 @@ const proxy = {
   '/uploads': { target: backend, changeOrigin: true },
 }
 
-// Content-Security-Policy del frontend. Replicar estas cabeceras en el servidor web de producción (fase 6).
+// Content-Security-Policy del frontend. En producción la envía el backend (FRONTEND_CSP en backend/app/security.py):
+// mantener ambas iguales (lo comprueba backend/tests/test_site.py).
 // 'unsafe-inline' en style-src solo por los atributos style de React (animaciones); los scripts NO permiten inline.
 const CSP = [
   "default-src 'self'",
@@ -46,7 +47,7 @@ const cspMeta = {
 export default defineConfig({
   plugins: [react(), tailwindcss(), cspMeta],
   // Sin fuentes/imágenes en base64 dentro del CSS: la CSP (font-src 'self', img-src 'self' data:) las bloquearía.
-  build: { assetsInlineLimit: 0 },
+  build: { assetsInlineLimit: 0, outDir: process.env.DIST_DIR || 'dist' },
   server: { port: 5173, proxy },
   preview: { proxy, headers: securityHeaders },
 })

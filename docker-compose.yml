@@ -1,0 +1,53 @@
+# Nexvora Systems: API + sitio (nexvora-web) y Redis (nexvora-redis).
+#   docker compose up -d --build
+# Solo nexvora-web publica un puerto, y solo en loopback: el túnel de Cloudflare apunta a http://localhost:8012.
+name: nexvora-systems
+
+services:
+  nexvora-web:
+    build: .
+    image: nexvora-web:latest
+    container_name: nexvora-web
+    restart: unless-stopped
+    init: true # recoge los procesos de Chromium al reconstruir el sitio
+    ports:
+      - "127.0.0.1:8012:8000"
+    env_file:
+      - .env # valores reales del servidor (no se commitea; ver backend/.env.example). Lo de "environment" tiene prioridad.
+    environment:
+      ENV: production
+      REDIS_URL: redis://nexvora-redis:6379/0
+      TRUST_PROXY_HEADERS: "true" # detrás del túnel; el puerto solo escucha en 127.0.0.1
+      SCHEDULER_ENABLED: "true" # un solo worker: un solo recordatorio diario
+      BUILD_ON_START: "true" # sin build del sitio, el backend lo genera al arrancar
+      BUILD_BACKEND_URL: http://127.0.0.1:8000
+    volumes:
+      - nexvora_data:/app/backend/data # SQLite + estado del último build
+      - nexvora_uploads:/app/backend/uploads # imágenes subidas
+    depends_on:
+      nexvora-redis:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1536m # el pre-renderizado (Chromium) es lo que más consume
+
+  nexvora-redis:
+    image: redis:alpine
+    container_name: nexvora-redis
+    restart: unless-stopped
+    # Sin "ports": solo accesible por la red interna de compose. Persistencia ligera (rate limit y caché; se puede perder).
+    command: ["redis-server", "--save", "300", "1", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - nexvora_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  nexvora_data:
+  nexvora_uploads:
+  nexvora_redis:

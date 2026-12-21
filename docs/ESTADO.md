@@ -1,9 +1,20 @@
 # Estado del proyecto
 
-**Fase actual:** 5.5 completada → siguiente: **Fase 6 (Docker + despliegue)**.
+**Fase actual:** 6 completada (Docker + despliegue) → siguiente: despliegue manual en el servidor y Public Hostname en Cloudflare (ver README).
 Última actualización: 2026-12-21.
 
 ## Hecho
+### Fase 6 — Docker y despliegue
+- `Dockerfile` (multi-stage): `node_modules` y venv de Python en stages aparte; imagen final `python:3.12-slim` + Node 22 + Chromium del sistema (`PRERENDER_CHROME`, `PRERENDER_NO_SANDBOX=1`), usuario no root (uid 1000). Node queda en runtime para el botón de reconstruir. `HEALTHCHECK` sobre `GET /api/health`. `.dockerignore` (sin `.env`, `data/`, `uploads/`, `node_modules`, `dist`, `.git`; solo `legacy/img`, que usa el seed).
+- `docker/entrypoint.sh`: `init_db()` (Alembic) → `seed.py` → `uvicorn --workers 1 --no-proxy-headers`. Si no hay `frontend/dist/200.html`, el backend (`BUILD_ON_START=true`) lanza el build en segundo plano cuando la API ya responde; mientras tanto `/` da 503 "Estamos preparando el sitio".
+- `docker-compose.yml`: `nexvora-web` (`127.0.0.1:8012→8000`, volúmenes `nexvora_data` y `nexvora_uploads`, `env_file: .env`) y `nexvora-redis` (`redis:alpine`, sin puertos, volumen opcional, `REDIS_URL=redis://nexvora-redis:6379/0`). `init: true`, `no-new-privileges`, `mem_limit 1536m`.
+- Sitio servido por FastAPI (`app/routers/site.py`, montado al final): archivo → `carpeta/index.html` → `200.html`; rutas con extensión inexistentes → 404; protegido contra salirse de `dist/`; `assets/` con caché inmutable, HTML `no-cache`.
+- Reconstrucción (`app/sitebuild.py`): `npm run build` con `DIST_DIR=frontend/dist-build` y entorno mínimo (sin secretos); solo si termina bien reemplaza `dist/` (si falla sigue el sitio anterior). Bloqueo (un build a la vez), timeout 15 min, estado en `data/site_build.json` (sobrevive reinicios). Endpoints `GET/POST /api/admin/site/build` (POST → 202, 409 si ya corre, auditado); en Ajustes, sección "Sitio web" con botón, resultado y fecha de la última reconstrucción.
+- `TRUST_PROXY_HEADERS` correcto: `CF-Connecting-IP` → entrada más a la derecha de `X-Forwarded-For` (las de la izquierda las escribe el cliente); valida que sea una IP y solo confía si la conexión directa es de red privada/loopback.
+- CSP como cabecera HTTP en todas las respuestas: `FRONTEND_CSP` (sitio, `/admin`, 404) y `API_CSP` (`/api`), `UPLOADS_CSP` (`/uploads`); un test la compara con la de `vite.config.js`. `/admin` lleva `X-Robots-Tag: noindex`.
+- Variables nuevas: `SITE_URL`, `BUILD_ON_START`, `BUILD_BACKEND_URL`, `FRONTEND_DIR`, `BUILD_STATE_FILE` (documentadas en `.env.example`).
+- Tests: `backend/tests/test_site.py` (IP real, CSP, servidor del sitio, traversal, bloqueo y publicación del build). pytest: 174 OK.
+
 ### Fase 5.5 — SEO y pre-renderizado
 - `frontend/scripts/prerender.mjs` (corre dentro de `npm run build`): levanta un servidor local con `dist/` + proxy al backend, visita 13 rutas con Playwright (rutas de servicios y novedades leídas de la API), guarda el HTML en `dist/<ruta>/index.html`, copia la SPA vacía a `dist/200.html` y escribe `dist/sitemap.xml`. Falla con mensaje claro si la API no está accesible (`BACKEND_URL`) o si una ruta no renderiza. `SKIP_PRERENDER=1` / `npm run build:spa` lo omiten.
 - Hidratación: `main.jsx` usa `hydrateRoot` solo si el HTML es de esa misma ruta; los datos de la API van en `#nx-preload` (JSON, compatible con la CSP) y se revalidan una vez al cargar. El prerender inserta `<!-- -->` entre nodos de texto contiguos (si no, React da error #418).
@@ -149,8 +160,10 @@
 - Uploads: solo PNG, JPEG, WEBP, GIF (SVG excluido por seguridad), máx. 5 MB.
 
 ## Sigue
-- Fase 6: Docker + Cloudflare Tunnel + Redis + despliegue (`TELEGRAM_*` y `SCHEDULER_ENABLED=true` en un solo worker).
+- Desplegar en el servidor (README → "Despliegue con Docker") y agregar en Cloudflare Zero Trust el Public Hostname `nexvoraperu.com` → `http://localhost:8012` (+ `www` redirigiendo a la raíz).
+- Rellenar en el `.env` del servidor: `ADMIN_PASSWORD` (hash), `JWT_SECRET`, `CORS_ORIGINS`, `OPENROUTER_*`, `TELEGRAM_*`.
 
 ## Pendientes / ideas
 - Si algún día se quieren citas desde formularios públicos (fuera del chat), usar `agenda.slots_libres` con `rate_limit()`.
-- Fase 6: servir `frontend/dist` con fallback SPA a `index.html`; sitemap.xml y robots.txt nuevos.
+- Un solo worker de uvicorn: el login guard y el recordatorio diario viven en el proceso. Si algún día hay varios workers, mover el login guard a Redis y dejar `SCHEDULER_ENABLED` solo en uno.
+- Build del sitio ~1–3 min y ~500 MB de RAM por Chromium; el contenedor lo regenera al recrearse (el `dist` no está en un volumen a propósito, para que cada despliegue publique el frontend nuevo).

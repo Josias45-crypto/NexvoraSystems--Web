@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { del, get, patch, post, put } from '../api.js'
 import { Async, Btn, Field, Input, PageHeader, Textarea, Toggle, fechaHora, useLoad, useUi } from '../ui.jsx'
 
@@ -143,6 +143,42 @@ function Disponibilidad() {
   )
 }
 
+/* ---------- Reconstruir sitio ---------- */
+function SitioWeb() {
+  const ui = useUi()
+  const [e, setE] = useState(null)
+  const [enviando, setEnviando] = useState(false)
+  const corriendo = enviando || e?.construyendo
+
+  const cargar = () => get('/api/admin/site/build').then(setE).catch(() => {})
+  useEffect(() => { cargar() }, [])
+  useEffect(() => {
+    if (!e?.construyendo) return undefined
+    const t = setInterval(cargar, 3000)
+    return () => clearInterval(t)
+  }, [e?.construyendo])
+
+  async function reconstruir() {
+    setEnviando(true)
+    try { setE(await post('/api/admin/site/build', {})); ui.ok('Reconstrucción iniciada') } catch (x) { ui.err(x) } finally { setEnviando(false) }
+  }
+  const utc = (f) => fechaHora(f.endsWith('Z') || f.includes('+') ? f : f + 'Z')
+  return (
+    <Seccion titulo="Sitio web">
+      <p className="text-sm text-muted">Las páginas públicas se guardan ya armadas (para buscadores y rapidez). Tras editar servicios, textos o novedades, reconstruye el sitio para actualizarlas y el mapa del sitio. Tarda un par de minutos y la web sigue funcionando mientras tanto.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Btn onClick={reconstruir} loading={corriendo} disabled={corriendo}><RefreshCw className="h-4 w-4" /> {corriendo ? 'Reconstruyendo…' : 'Reconstruir sitio'}</Btn>
+        {e && !e.construyendo && e.estado === 'ok' && <span className="text-sm font-medium text-emerald-700">Última reconstrucción correcta: {utc(e.fin)}{e.segundos ? ` (${e.segundos} s)` : ''}</span>}
+        {e && !e.construyendo && e.estado === 'error' && <span className="text-sm font-medium text-red-700">Falló el {e.fin ? utc(e.fin) : 'último intento'}</span>}
+        {e && !e.construyendo && e.estado === 'inactivo' && <span className="text-sm text-muted">Aún no se ha reconstruido desde el panel.</span>}
+        {e?.construyendo && <span className="text-sm text-muted">En curso desde {e.inicio ? utc(e.inicio) : 'hace un momento'}…</span>}
+      </div>
+      {e && !e.sitio_listo && !e.construyendo && <p className="text-sm font-medium text-amber-700">No hay un build del sitio en el servidor.</p>}
+      {e?.estado === 'error' && !e.construyendo && e.mensaje && <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-red-50 p-3 text-xs text-red-800">{e.mensaje}</pre>}
+    </Seccion>
+  )
+}
+
 function Actividad() {
   const st = useLoad(() => get('/api/admin/audit?limit=30'))
   return (
@@ -172,6 +208,7 @@ export default function SettingsAdmin() {
       <div className="space-y-6">
         <Async state={st}>{(v) => <Generales valores={v} onSaved={st.reload} />}</Async>
         <Disponibilidad />
+        <SitioWeb />
         <Actividad />
       </div>
     </>
