@@ -1,0 +1,101 @@
+# Especificación — Sistema Nexvora Systems
+
+Fuente única de la especificación. Los prompts futuros deben referenciar este archivo en vez de repetirlo.
+
+## 1. Contexto
+Convertir la web estática antigua de Nexvora Systems (GitHub Pages, ahora en `legacy/`) en un sistema completo que corre en un servidor casero con Docker + Cloudflare Tunnel en **nexvoraperu.com**.
+
+**Stack:** backend FastAPI + SQLite (SQLAlchemy) · frontend React + Vite + Tailwind · IA vía OpenRouter · avisos por Telegram.
+
+## 2. Fases
+1. **Base backend + docs + conocimiento** — modelos, auth admin, endpoints públicos y CRUD, seed, tests de la fórmula.
+2. **Web pública rediseñada** — React + Vite + Tailwind; consume la API; reutiliza imágenes de `legacy/`.
+3. **Panel admin** — login; edición de settings, servicios, extras, complejidad, conocimiento, disponibilidad, citas y media (subida de imágenes, p. ej. foto de perfil).
+4. **Chat IA flotante** — widget en la web pública; modelo vía OpenRouter (`OPENROUTER_MODEL` / setting `openrouter_model`); usa KnowledgeEntry (incl. `reglas_bot`), servicios, extras y la fórmula de cotización; memoria solo durante la sesión del navegador.
+5. **Agenda + Telegram** — horarios libres según Availability y citas existentes; el bot confirma cita (Appointment con resumen del chat); aviso al Telegram del admin.
+6. **Docker + despliegue** — contenedores, volúmenes para SQLite y uploads, Cloudflare Tunnel en nexvoraperu.com.
+
+## 3. Backend (fase 1)
+### Modelos
+- **Setting**: clave, valor.
+- **Service**: nombre, slug, descripción, incluye_basico, precio_unico, precio_mensual, nota_precio, activo, orden.
+- **Extra**: nombre, precio, servicios a los que aplica (M:N; vacío = todos).
+- **ComplexityLevel**: nombre, multiplicador, descripción (para el bot).
+- **KnowledgeEntry**: categoría, título, contenido, activo, orden.
+- **Availability**: día de semana (0=lunes…6=domingo), hora inicio, hora fin, minutos por cita.
+- **Appointment**: nombre, celular, correo, negocio, necesidad, servicio, rango_estimado, fecha_hora, estado (pendiente/confirmada/cancelada/completada), resumen_chat, creado.
+- **Media**: archivo, tipo, uso (ej. `foto_perfil`).
+
+### Auth
+Admin único: usuario y contraseña desde `.env` (bcrypt), JWT en cookie httpOnly.
+
+### Endpoints
+- `GET /api/health`
+- `GET /api/public/site` — contacto, textos, fundador, servicios activos.
+- `POST /api/quote/estimate` — recibe servicio, extras, complejidad → devuelve mínimo/máximo.
+- CRUD admin protegido para todos los modelos; subida de imágenes a `backend/uploads`.
+
+### Fórmula de cotización
+`precio = (base_servicio + suma_extras) × multiplicador_complejidad`
+`rango = precio ± rango_porcentaje%` (Setting `rango_porcentaje` = 15). Redondear a decenas.
+
+### Variables de entorno (`.env.example`)
+ADMIN_USER, ADMIN_PASSWORD, JWT_SECRET, OPENROUTER_API_KEY, OPENROUTER_MODEL, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, DATABASE_URL. Nunca se versiona un `.env` real.
+
+## 4. Conocimiento del negocio (seed)
+### Empresa
+Nexvora Systems, empresa de software en Huánuco, Perú. Atiende pequeños y medianos negocios en Huánuco/Tocache (presencial) y todo el Perú (online). Enfoque: asistentes de IA que atienden, venden y agendan 24/7, automatizaciones y software a medida. Diferencial: soluciones a medida, sin plantillas, con IA integrada y soporte continuo.
+
+### Fundador
+Josias, fundador y CEO. Desarrollador de software autodidacta. Experiencia como técnico de TI y desarrollador de automatizaciones en una empresa minera, y como programador en Grupo Almerco. Estudia Ingeniería de Software con IA en SENATI. Stack: Python, FastAPI, React, Node.js, integración de IA.
+
+### Contacto y horario
+- Celular/WhatsApp 929 201 444 · correo nexvorassystems@gmail.com · Huánuco, Perú.
+- Horario: lunes a sábado 9:00–19:00. Respuesta el mismo día hábil.
+- Availability inicial: lunes a sábado 9:00–19:00, citas de 30 min.
+
+### Servicios (precio = versión básica; extras aparte)
+| Servicio | Precio | Básico incluye |
+|---|---|---|
+| Bot / Asistente de IA (WhatsApp, Telegram o web) | S/2,200 único + S/490/mes | Responde preguntas frecuentes, toma datos de clientes, 1 canal |
+| Automatización | S/2,400 único + S/180/mes mantenimiento | 1 flujo (recordatorios, reportes o registro de ventas en Excel/Sheets) |
+| Landing page | S/1,200 | 1 página, diseño a medida, botón de WhatsApp, responsive |
+| Web corporativa | S/2,500 + S/300/año hosting y dominio | Hasta 5 secciones |
+| Sistema a medida | desde S/6,500 + S/250/mes soporte | Inventario, personal, citas, ventas, según requerimiento |
+| VendeMas (POS boticas y tiendas) | S/1,500 único **o** S/119/mes | 4 métodos de pago, inventario con alertas de vencimiento, cuadre de caja, reporte nocturno por WhatsApp, panel de administración |
+
+### Extras
+Integración API oficial WhatsApp S/500 · Pasarela de pagos (Yape/Izipay/Mercado Pago) S/650 · Panel de administración S/1,000 · Agenda/citas S/400 · Reportes automáticos S/300 · Capacitación S/200.
+Los mensajes de la API de WhatsApp (cobro de Meta) se facturan aparte.
+
+### Complejidad
+- Simple ×1 — pocas funciones, sin integraciones.
+- Media ×1.35 — varias funciones o 1 integración.
+- Compleja ×1.7 — varias integraciones, muchos usuarios o lógica especial.
+
+### Settings
+`rango_porcentaje=15` · `mostrar_igv=false` · `precio_lanzamiento_activo=false` · `precio_lanzamiento_descuento=20` (3 primeros clientes a cambio de testimonio) · `openrouter_model` vacío (se define luego).
+
+### Proceso de trabajo
+1. Reunión de diagnóstico gratis por Google Meet, Zoom o videollamada de WhatsApp (20–30 min).
+2. Propuesta con precio final y plazo.
+3. Adelanto del 50% para iniciar.
+4. Desarrollo con avances.
+5. Entrega + capacitación.
+6. Soporte y mejoras.
+
+### Plazos referenciales (editables)
+Landing 1–2 semanas · web corporativa 2–3 · bot 2–3 · automatización 1–3 · sistema a medida 4–8+.
+
+### Formas de pago (editables)
+Yape, Plin, transferencia bancaria.
+
+### Comprobante
+El precio final y el comprobante se confirman en la reunión.
+
+### Reglas del bot (KnowledgeEntry categoría `reglas_bot`)
+- Español peruano, tuteo, cálido y profesional, mensajes cortos.
+- Persuasivo pero honesto: nunca inventar funciones, plazos, clientes ni precios fuera de la fórmula.
+- Flujo: saludar → entender el negocio y el problema → explicar cómo Nexvora lo resuelve y el beneficio (tiempo, ventas, orden) → dar rango aproximado con la fórmula → aclarar que el precio final se define en la reunión → proponer reunión gratis → pedir nombre, celular, negocio y necesidad (correo opcional) → ofrecer horarios libres → confirmar cita.
+- Nunca dar precio cerrado. Si preguntan algo fuera de tema, responder breve y volver al objetivo.
+- Memoria solo durante la sesión del navegador.

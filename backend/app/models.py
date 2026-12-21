@@ -1,0 +1,139 @@
+from datetime import datetime, time
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Table,
+    Text,
+    Time,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .database import Base
+
+# Precios en soles (S/), enteros.
+
+extra_service = Table(
+    "extra_service",
+    Base.metadata,
+    Column("extra_id", ForeignKey("extras.id", ondelete="CASCADE"), primary_key=True),
+    Column("service_id", ForeignKey("services.id", ondelete="CASCADE"), primary_key=True),
+)
+
+
+class Setting(Base):
+    __tablename__ = "settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    clave: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    valor: Mapped[str] = mapped_column(Text, default="")
+
+
+class Service(Base):
+    __tablename__ = "services"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(150))
+    slug: Mapped[str] = mapped_column(String(150), unique=True, index=True)
+    descripcion: Mapped[str] = mapped_column(Text, default="")
+    incluye_basico: Mapped[str] = mapped_column(Text, default="")
+    precio_unico: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    precio_mensual: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    nota_precio: Mapped[str] = mapped_column(Text, default="")
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    orden: Mapped[int] = mapped_column(Integer, default=0)
+
+    extras: Mapped[list["Extra"]] = relationship(
+        secondary=extra_service, back_populates="servicios"
+    )
+
+
+class Extra(Base):
+    __tablename__ = "extras"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(150), unique=True)
+    precio: Mapped[int] = mapped_column(Integer)
+    # Lista vacía = aplica a todos los servicios.
+    servicios: Mapped[list[Service]] = relationship(
+        secondary=extra_service, back_populates="extras"
+    )
+
+    @property
+    def service_ids(self) -> list[int]:
+        return [s.id for s in self.servicios]
+
+
+class ComplexityLevel(Base):
+    __tablename__ = "complexity_levels"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(50), unique=True)
+    multiplicador: Mapped[float] = mapped_column(Float, default=1.0)
+    descripcion: Mapped[str] = mapped_column(Text, default="")
+
+
+class KnowledgeEntry(Base):
+    __tablename__ = "knowledge_entries"
+    __table_args__ = (UniqueConstraint("categoria", "titulo"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    categoria: Mapped[str] = mapped_column(String(80), index=True)
+    titulo: Mapped[str] = mapped_column(String(200))
+    contenido: Mapped[str] = mapped_column(Text)
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    orden: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Availability(Base):
+    __tablename__ = "availability"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # 0 = lunes ... 6 = domingo
+    dia_semana: Mapped[int] = mapped_column(Integer, index=True)
+    hora_inicio: Mapped[time] = mapped_column(Time)
+    hora_fin: Mapped[time] = mapped_column(Time)
+    minutos_por_cita: Mapped[int] = mapped_column(Integer, default=30)
+
+
+class Appointment(Base):
+    __tablename__ = "appointments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(150))
+    celular: Mapped[str] = mapped_column(String(30))
+    correo: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    negocio: Mapped[str] = mapped_column(String(200), default="")
+    necesidad: Mapped[str] = mapped_column(Text, default="")
+    servicio_id: Mapped[int | None] = mapped_column(
+        ForeignKey("services.id", ondelete="SET NULL"), nullable=True
+    )
+    rango_estimado: Mapped[str] = mapped_column(String(100), default="")
+    fecha_hora: Mapped[datetime] = mapped_column(DateTime, index=True)
+    # pendiente | confirmada | cancelada | completada
+    estado: Mapped[str] = mapped_column(String(20), default="pendiente")
+    resumen_chat: Mapped[str] = mapped_column(Text, default="")
+    creado: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    servicio: Mapped[Service | None] = relationship()
+
+
+class Media(Base):
+    __tablename__ = "media"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    archivo: Mapped[str] = mapped_column(String(255), unique=True)
+    tipo: Mapped[str] = mapped_column(String(100))  # content-type, ej. image/png
+    uso: Mapped[str] = mapped_column(String(100), default="", index=True)  # ej. foto_perfil
+    creado: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    @property
+    def url(self) -> str:
+        return f"/uploads/{self.archivo}"
