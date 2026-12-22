@@ -3,6 +3,7 @@ import { ArrowLeft, Check, Clock, PlusCircle, Wallet, Info } from 'lucide-react'
 import Seo from '../components/Seo.jsx'
 import { servicio as servicioLd } from '../lib/jsonld.js'
 import Reveal from '../components/Reveal.jsx'
+import PageCover from '../components/PageCover.jsx'
 import CtaBanner from '../components/CtaBanner.jsx'
 import WhatsAppIcon from '../components/WhatsAppIcon.jsx'
 import { PageLoading, ErrorState } from '../components/States.jsx'
@@ -71,7 +72,7 @@ export function ExtrasList({ extras, nota }) {
 
 export default function ServiceDetail() {
   const { slug } = useParams()
-  const { t, wa, site } = useSite()
+  const { t, wa, site, portada } = useSite()
   const { data: s, error, loading } = useApi(`/api/public/services/${slug}`)
 
   if (slug === 'boticasalud') return <Navigate to="/productos/boticasalud" replace />
@@ -86,9 +87,7 @@ export default function ServiceDetail() {
   return (
     <>
       <Seo title={s.nombre} description={`${s.descripcion} Desde ${soles(s.precio_unico)}.`} jsonLd={servicioLd(s, site)} />
-      <section className="relative overflow-hidden border-b border-line bg-mist">
-        <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden="true" />
-        <div className="container-nx relative py-12 sm:py-16">
+      <PageCover imagen={portada('portada_servicio')} innerClassName="py-12 sm:py-16">
           <Link to="/servicios" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-brand">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Todos los servicios
           </Link>
@@ -101,8 +100,7 @@ export default function ServiceDetail() {
               {s.descripcion && <p className="mt-2 max-w-2xl text-lg text-muted">{s.descripcion}</p>}
             </div>
           </Reveal>
-        </div>
-      </section>
+      </PageCover>
 
       <section className="container-nx grid gap-10 py-12 sm:py-16 lg:grid-cols-[1fr_380px] lg:gap-14">
         <div className="space-y-12">

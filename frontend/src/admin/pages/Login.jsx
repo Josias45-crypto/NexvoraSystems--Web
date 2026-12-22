@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Lock } from 'lucide-react'
 import { useAuth } from '../AdminApp.jsx'
 import { Btn, Field, Input } from '../ui.jsx'
 
@@ -33,9 +32,7 @@ export default function Login() {
     <div className="flex min-h-dvh items-center justify-center bg-mist p-4">
       <form onSubmit={submit} className="card w-full max-w-sm space-y-5 p-7">
         <div className="text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-cyan text-white">
-            <Lock className="h-6 w-6" />
-          </span>
+          <img src="/logo.webp" alt="" width="56" height="56" className="mx-auto h-14 w-14" />
           <h1 className="mt-4 text-2xl font-extrabold">Panel de Nexvora</h1>
           <p className="mt-1 text-sm text-muted">Acceso solo para administración</p>
         </div>

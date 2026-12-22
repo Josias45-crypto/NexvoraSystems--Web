@@ -163,8 +163,8 @@ describe('hidratación e imágenes (navegador)', () => {
     for (const ruta of ['/', '/nosotros', '/productos', '/productos/boticasalud', '/novedades', `/novedades/${posts[0].slug}`]) {
       const page = await navegador.newPage()
       await page.goto(origen + ruta, { waitUntil: 'networkidle' })
-      const imgs = await page.$$eval('#root img', (els) => els.map((i) => ({ src: i.getAttribute('src'), alt: i.getAttribute('alt'), lazy: i.getAttribute('loading'), y: i.getBoundingClientRect().top + window.scrollY })))
-      const contenido = imgs.filter((i) => !i.src.includes('logo-96')) // el logo es decorativo (junto al nombre de la marca)
+      const imgs = await page.$$eval('#root img', (els) => els.map((i) => ({ src: i.getAttribute('src'), alt: i.getAttribute('alt'), decorativa: i.getAttribute('aria-hidden') === 'true', lazy: i.getAttribute('loading'), y: i.getBoundingClientRect().top + window.scrollY })))
+      const contenido = imgs.filter((i) => !i.src.includes('logo.webp') && !i.decorativa) // logo y fondos/portadas decorativas (aria-hidden)
       for (const [n, i] of contenido.entries()) {
         assert.ok(i.alt && i.alt.length > 10, `${ruta}: ${i.src} sin alt descriptivo`)
         const principal = n === 0 && i.y < 900 // la imagen de portada, visible al cargar

@@ -34,7 +34,8 @@ const SECCIONES = [
       { k: 'texto_problemas', label: 'Problemas', type: 'list', addLabel: 'Agregar problema', cols: [
         { label: 'Título', placeholder: 'Ej. Mensajes sin responder' },
         { label: 'El problema', type: 'textarea' },
-        { label: 'Cómo lo resolvemos', type: 'textarea' }] },
+        { label: 'Cómo lo resolvemos', type: 'textarea' },
+        { label: 'Enlace al hacer clic', placeholder: '/servicios/bot-ia  o  /productos#agenda-citas' }] },
     ],
   },
   {

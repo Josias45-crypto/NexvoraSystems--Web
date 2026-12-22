@@ -1,9 +1,18 @@
 # Estado del proyecto
 
 **Fase actual:** 7 completada (catálogo de productos y textos de venta) → siguiente: desplegar en el servidor (ver README) y revisar en el panel precios/contenido de productos.
-Última actualización: 2026-12-21.
+Última actualización: 2026-12-22.
 
 ## Hecho
+### Logo, cobertura y portadas (post fase 7)
+- Logo nuevo (`imagenes-nuevas/nexvora_icono.webp`, solo raster): `frontend/public/` → `favicon.ico` (16/32/48), `favicon-48x48.png`, `favicon-96x96.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` (180, fondo #0B1B3F), `logo.webp` (transparente, 512), `og-image.png` (logo sobre azul marino) y `site.webmanifest`. Etiquetas en `frontend/index.html` (base de todas las páginas, también las pre-renderizadas). Se quitaron `favicon.png`, `logo-96.png`, `logo-512.png`. Logo usado en cabecera/pie (`Logo.jsx`), botón y cabecera del chat, login y barra del panel, JSON-LD (`icon-512.png`).
+- Migración **0009** (la 0008 ya existía): barrido de "presencial/online/remoto" → "desde Huánuco llegamos a todo el Perú" en settings, conocimiento del bot, servicios, productos y novedades (conserva el resto del texto aunque se haya editado); pisa `texto_seo_inicio` (149 car.); agrega el enlace (4.ª columna) a `texto_problemas`. Seed y `index.html` alineados.
+- Portadas: `PageCover` (imagen suave + degradado; sin imagen se ve como antes) en Nosotros, Contacto, Novedades, Productos, detalle de servicio y de novedad; hero de Inicio y fondo del CTA final. Usos en panel Imágenes (sección "Portadas y fondos"): `portada_inicio|nosotros|contacto|novedades|productos|servicio|articulo`, `fondo_cta`. `/api/public/site` expone `portadas` y `problemas_imagenes`.
+- "¿Te suena familiar?": cada tarjeta lleva imagen (uso `problema_<slug del título>`, sin pie) y es un enlace (4.ª columna del texto, editable en Textos; solo rutas internas). `/productos#slug` desplaza suave y resalta la tarjeta.
+- Novedades: la imagen de portada (editable al crear/editar) ya salía en lista, detalle y `og:image`.
+- Sin imágenes nuevas en `imagenes-nuevas/` (todas las PNG ya estaban sembradas): las ranuras quedan vacías hasta subirlas desde el panel.
+- pytest: 190 OK. `npm run build:spa` OK. `npm audit`: 0.
+
 ### Imágenes de servicios y banner (post fase 7)
 - `backend/seed_media/`: `banner-servicios.webp` (uso `banner_servicios`, entre el título de `/servicios` y las tarjetas) y `servicio-<slug>.webp` para bot-ia, automatizacion, landing-page, web-corporativa y sistema-a-medida (uso `servicio_<slug>`). Siembra una sola vez por imagen (marca `seed_media_<clave>`); no pisa lo subido desde el panel.
 - `site.servicios[].imagen` (portada = primera `servicio_<slug>`, o la del producto homónimo → BoticaSalud) y `site.banner_servicios` (la última subida). `ServiceCard` y `ServiceDetail` la muestran con pie "Ejemplo ilustrativo"; sin imagen no hay hueco. Banner eager, el resto lazy.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { MessageCircle, RotateCcw, Send, X } from 'lucide-react'
+import { RotateCcw, Send, X } from 'lucide-react'
 import Markdown from './Markdown.jsx'
 import WhatsAppIcon from './WhatsAppIcon.jsx'
 import { useSite } from '../lib/site.jsx'
@@ -150,7 +150,9 @@ export default function ChatWidget() {
           aria-haspopup="dialog"
           className="fixed bottom-24 right-5 z-40 flex h-14 items-center gap-2 rounded-full bg-brand px-5 font-semibold text-white shadow-[0_10px_30px_-6px_rgba(37,99,235,0.6)] transition hover:scale-105 hover:bg-brand-dark sm:bottom-[6.5rem] sm:right-6"
         >
-          <MessageCircle className="h-6 w-6" aria-hidden="true" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white" aria-hidden="true">
+            <img src="/logo.webp" alt="" width="24" height="24" className="h-6 w-6" />
+          </span>
           <span className="hidden sm:inline">Chatea con nosotros</span>
         </button>
       )}
@@ -163,6 +165,7 @@ export default function ChatWidget() {
           className="fixed inset-x-0 bottom-0 z-50 flex h-[min(100dvh,640px)] flex-col overflow-hidden border border-line bg-white shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[390px] sm:rounded-2xl"
         >
           <header className="flex items-center gap-2 bg-navy px-4 py-3 text-white">
+            <img src="/logo.webp" alt="" width="32" height="32" className="h-8 w-8 shrink-0" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold">Asistente de {marca}</p>
               <p className="text-xs text-white/70">Respuestas automáticas con IA</p>

@@ -3,6 +3,7 @@ import { ArrowRight, Code2 } from 'lucide-react'
 import Seo from '../components/Seo.jsx'
 import Reveal from '../components/Reveal.jsx'
 import SectionHeading from '../components/SectionHeading.jsx'
+import PageCover from '../components/PageCover.jsx'
 import CtaBanner from '../components/CtaBanner.jsx'
 import { PageLoading, ErrorState } from '../components/States.jsx'
 import { VALUE_ICONS, pick } from '../components/icons.js'
@@ -38,7 +39,7 @@ function FounderPhoto({ f }) {
 }
 
 export default function About() {
-  const { site, t, loading, error, marca } = useSite()
+  const { site, t, loading, error, marca, portada } = useSite()
   if (loading) return <PageLoading />
   if (error) return <ErrorState />
   const f = site.fundador || {}
@@ -49,12 +50,9 @@ export default function About() {
   return (
     <>
       <Seo title="Nosotros" description={t.seo_nosotros} image={f.foto_url} />
-      <section className="relative overflow-hidden border-b border-line bg-mist">
-        <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden="true" />
-        <div className="container-nx relative py-16 sm:py-20">
-          <SectionHeading as="h1" eyebrow={`Sobre ${marca}`} title={t.nosotros_titulo} subtitle={t.nosotros_intro} />
-        </div>
-      </section>
+      <PageCover imagen={portada('portada_nosotros')}>
+        <SectionHeading as="h1" eyebrow={`Sobre ${marca}`} title={t.nosotros_titulo} subtitle={t.nosotros_intro} />
+      </PageCover>
 
       <section className="container-nx grid items-start gap-10 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <Reveal className="mx-auto w-full max-w-sm lg:sticky lg:top-24">

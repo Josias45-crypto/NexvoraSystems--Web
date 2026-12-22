@@ -1,6 +1,9 @@
+import { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import Seo from '../components/Seo.jsx'
 import Reveal from '../components/Reveal.jsx'
 import SectionHeading from '../components/SectionHeading.jsx'
+import PageCover from '../components/PageCover.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import CtaBanner from '../components/CtaBanner.jsx'
 import { PageLoading, ErrorState } from '../components/States.jsx'
@@ -27,7 +30,26 @@ function Grupo({ titulo, subtitulo, items }) {
 }
 
 export default function Products() {
-  const { site, t, loading, error } = useSite()
+  const { site, t, loading, error, portada } = useSite()
+  const { hash } = useLocation()
+  // Ancla a una tarjeta (/productos#slug): desplazamiento suave y resalte breve.
+  useEffect(() => {
+    if (loading || !hash) return
+    const el = document.getElementById(decodeURIComponent(hash.slice(1)))
+    if (!el || el.tagName !== 'ARTICLE') return
+    const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const t1 = setTimeout(() => {
+      el.scrollIntoView({ behavior: reducir ? 'auto' : 'smooth', block: 'center' })
+      el.classList.remove('tarjeta-destacada')
+      void el.offsetWidth // reinicia la animación si se vuelve a pulsar
+      el.classList.add('tarjeta-destacada')
+    }, 60)
+    const t2 = setTimeout(() => el.classList.remove('tarjeta-destacada'), 2400)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+    }
+  }, [hash, loading])
   if (loading) return <PageLoading />
   if (error) return <ErrorState />
   const productos = site.productos || []
@@ -39,9 +61,7 @@ export default function Products() {
   return (
     <>
       <Seo title={t.seo_titulo_productos || 'Productos'} description={t.seo_productos} />
-      <section className="relative overflow-hidden border-b border-line bg-mist">
-        <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden="true" />
-        <div className="container-nx relative py-16 sm:py-20">
+      <PageCover imagen={portada('portada_productos')}>
           <SectionHeading as="h1" eyebrow="Productos" title={t.productos_titulo} subtitle={t.productos_subtitulo} />
           {entrada.length > 0 && (
             <ul className="mt-8 flex flex-wrap justify-center gap-3">
@@ -56,8 +76,7 @@ export default function Products() {
               ))}
             </ul>
           )}
-        </div>
-      </section>
+      </PageCover>
 
       <Grupo titulo={t.productos_entrada_titulo} subtitulo={t.productos_entrada_subtitulo} items={entrada} />
       <Grupo titulo={t.productos_completos_titulo} subtitulo={t.productos_completos_subtitulo} items={completos} />

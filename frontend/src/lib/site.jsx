@@ -20,6 +20,8 @@ export function useSite() {
     error,
     loading,
     marca: site.empresa?.nombre || 'Nexvora Systems',
+    /** Portada o fondo editable desde el panel Imágenes (uso portada_<página> / fondo_<zona>); null si no hay. */
+    portada: (uso) => site.portadas?.[uso] || null,
     /** Enlace de WhatsApp con el mensaje por defecto (o uno propio). */
     wa: (mensaje) => whatsappUrl(site.contacto?.whatsapp, mensaje ?? t.whatsapp_mensaje ?? ''),
   }

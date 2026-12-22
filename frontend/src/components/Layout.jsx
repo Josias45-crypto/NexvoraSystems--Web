@@ -6,10 +6,11 @@ import WhatsAppFloat from './WhatsAppFloat.jsx'
 import ChatWidget from './ChatWidget.jsx'
 
 function ScrollToTop() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   useEffect(() => {
+    if (hash) return // con ancla (p. ej. /productos#agenda-citas) la página decide a dónde desplazarse
     window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [pathname])
+  }, [pathname, hash])
   return null
 }
 

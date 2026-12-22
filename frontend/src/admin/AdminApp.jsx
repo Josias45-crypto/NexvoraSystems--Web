@@ -89,7 +89,7 @@ function Shell() {
     <div className="min-h-dvh bg-mist lg:grid lg:grid-cols-[260px_1fr]">
       <aside className="sticky top-0 hidden h-dvh overflow-y-auto border-r border-line bg-white p-4 lg:block">
         <div className="mb-6 flex items-center gap-2.5 px-2 pt-2">
-          <img src="/logo-96.png" alt="" className="h-9 w-9 rounded-lg" />
+          <img src="/logo.webp" alt="" className="h-9 w-9" />
           <div>
             <p className="text-[15px] font-extrabold leading-tight">Nexvora Systems</p>
             <p className="text-xs text-muted">Panel · {user}</p>
@@ -100,7 +100,7 @@ function Shell() {
 
       <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur lg:hidden">
         <div className="flex items-center gap-2">
-          <img src="/logo-96.png" alt="" className="h-8 w-8 rounded-lg" />
+          <img src="/logo.webp" alt="" className="h-8 w-8" />
           <span className="font-extrabold">Panel</span>
         </div>
         <button type="button" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={open} onClick={() => setOpen((v) => !v)} className="rounded-xl p-2.5 hover:bg-mist">

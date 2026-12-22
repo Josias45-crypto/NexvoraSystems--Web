@@ -13,7 +13,7 @@ import { Skeleton, ErrorState } from '../components/States.jsx'
 import { PROBLEM_ICONS, pick } from '../components/icons.js'
 import { useSite } from '../lib/site.jsx'
 import { useApi } from '../lib/api.js'
-import { lista, soles } from '../lib/format.js'
+import { enlaceInterno, lista, slugify, soles } from '../lib/format.js'
 
 function HeroChat({ texto, marca }) {
   const msgs = lista(texto)
@@ -56,11 +56,30 @@ function HeroChat({ texto, marca }) {
 }
 
 function Hero() {
-  const { t, wa, marca, loading } = useSite()
+  const { t, wa, marca, loading, portada } = useSite()
   const href = wa()
+  const fondo = portada('portada_inicio')
   const puntos = lista(t.hero_puntos).map((p) => p[0])
   return (
-    <section className="relative overflow-hidden">
+    <section className="relative isolate overflow-hidden">
+      {fondo && (
+        <>
+          <img
+            src={fondo}
+            alt=""
+            aria-hidden="true"
+            width="2100"
+            height="1200"
+            decoding="async"
+            fetchPriority="high"
+            className="absolute inset-0 -z-10 h-full w-full object-cover object-center"
+          />
+          <div
+            className="absolute inset-0 -z-10 bg-gradient-to-b from-white/95 via-white/85 to-white sm:via-white/80"
+            aria-hidden="true"
+          />
+        </>
+      )}
       <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="pointer-events-none absolute -top-40 right-0 h-[28rem] w-[28rem] rounded-full bg-cyan/15 blur-3xl" aria-hidden="true" />
       <div className="container-nx relative grid items-center gap-14 pb-16 pt-12 sm:pt-20 lg:grid-cols-[1.1fr_0.9fr] lg:pb-24">
@@ -113,8 +132,58 @@ function Hero() {
   )
 }
 
+function ProblemCard({ titulo, problema, solucion, destino, imagen, Icon }) {
+  const Contenido = (
+    <>
+      {imagen && (
+        <img
+          src={imagen}
+          alt={`Ilustración: ${titulo}`}
+          width="1600"
+          height="900"
+          loading="lazy"
+          decoding="async"
+          className="aspect-video w-full border-b border-line object-cover"
+        />
+      )}
+      <div className="flex flex-1 flex-col p-6">
+        <div className="flex items-start justify-between gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-navy/5 text-navy">
+            <Icon className="h-5 w-5" aria-hidden="true" />
+          </span>
+          {destino && (
+            <ArrowRight
+              className="mt-1 h-5 w-5 text-brand opacity-60 transition group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100"
+              aria-hidden="true"
+            />
+          )}
+        </div>
+        <h3 className="mt-4 text-lg font-bold text-navy">{titulo}</h3>
+        {problema && <p className="mt-2 flex-1 leading-relaxed text-muted">{problema}</p>}
+        {solucion && (
+          <p className="mt-4 flex gap-2 rounded-xl bg-blue-50/70 p-3 text-[15px] font-medium leading-snug text-brand-dark">
+            <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            {solucion}
+          </p>
+        )}
+      </div>
+    </>
+  )
+  return destino ? (
+    <Link
+      to={destino}
+      aria-label={`${titulo}: ver cómo lo resolvemos`}
+      className="card card-hover group flex h-full flex-col overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+    >
+      {Contenido}
+    </Link>
+  ) : (
+    <div className="card flex h-full flex-col overflow-hidden">{Contenido}</div>
+  )
+}
+
 function Problems() {
-  const { t } = useSite()
+  const { t, site } = useSite()
   const items = lista(t.problemas)
   if (!items.length) return null
   return (
@@ -122,24 +191,18 @@ function Problems() {
       <div className="container-nx">
         <SectionHeading title={t.problemas_titulo} subtitle={t.problemas_subtitulo} />
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map(([titulo, problema, solucion], i) => {
-            const Icon = pick(PROBLEM_ICONS, i)
-            return (
-              <Reveal key={titulo + i} delay={(i % 3) * 80} className="card flex flex-col p-6">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-navy/5 text-navy">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <h3 className="mt-4 text-lg font-bold text-navy">{titulo}</h3>
-                {problema && <p className="mt-2 flex-1 leading-relaxed text-muted">{problema}</p>}
-                {solucion && (
-                  <p className="mt-4 flex gap-2 rounded-xl bg-blue-50/70 p-3 text-[15px] font-medium leading-snug text-brand-dark">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    {solucion}
-                  </p>
-                )}
-              </Reveal>
-            )
-          })}
+          {items.map(([titulo, problema, solucion, destino], i) => (
+            <Reveal key={titulo + i} delay={(i % 3) * 80} className="h-full">
+              <ProblemCard
+                titulo={titulo}
+                problema={problema}
+                solucion={solucion}
+                destino={enlaceInterno(destino)}
+                imagen={site.problemas_imagenes?.[slugify(titulo)]}
+                Icon={pick(PROBLEM_ICONS, i)}
+              />
+            </Reveal>
+          ))}
         </div>
       </div>
     </section>

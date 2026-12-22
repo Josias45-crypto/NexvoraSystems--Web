@@ -14,7 +14,7 @@ const organizacion = (site) => ({
   '@type': 'Organization',
   name: site.empresa?.nombre || 'Nexvora Systems',
   url: SITE_URL,
-  logo: abs('/logo-512.png'),
+  logo: abs('/icon-512.png'),
 })
 
 /** Inicio: negocio local de desarrollo de software con sus zonas de servicio. */
@@ -27,7 +27,7 @@ export function negocioLocal(site) {
     name: site.empresa?.nombre || 'Nexvora Systems',
     description: site.empresa?.descripcion,
     url: SITE_URL,
-    logo: abs('/logo-512.png'),
+    logo: abs('/icon-512.png'),
     image: abs('/og-image.png'),
     telephone: tel,
     email: site.contacto?.correo || undefined,

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Copy, Trash2, Upload, UserRound } from 'lucide-react'
+import { Copy, ImageIcon, Trash2, Upload, UserRound } from 'lucide-react'
 import { api, del, get, patch } from '../api.js'
+import { slugify } from '../../lib/format.js'
 import { Async, Badge, Btn, Field, Input, PageHeader, useLoad, useUi } from '../ui.jsx'
 
 export async function subirImagen(file, uso) {
@@ -10,9 +11,42 @@ export async function subirImagen(file, uso) {
   return api('/api/admin/media/upload', { method: 'POST', form })
 }
 
+const PORTADAS = [
+  ['portada_inicio', 'Inicio', 'Fondo del banner principal'],
+  ['portada_nosotros', 'Nosotros', 'Franja del título'],
+  ['portada_contacto', 'Contacto', 'Franja del título'],
+  ['portada_novedades', 'Novedades', 'Franja del título de la lista'],
+  ['portada_productos', 'Productos', 'Franja del título'],
+  ['portada_servicio', 'Detalle de servicio', 'Franja del título de cada servicio'],
+  ['portada_articulo', 'Detalle de novedad', 'Franja del título de cada artículo'],
+  ['fondo_cta', 'Bloque final “Agenda tu diagnóstico”', 'Fondo (se ve en casi todas las páginas)'],
+]
+
+function Ranura({ uso, titulo, nota, media, subiendo, onSubir, onQuitar }) {
+  const actual = media.filter((m) => m.uso === uso).sort((a, b) => b.id - a.id)[0]
+  return (
+    <li className="card flex gap-3 p-3">
+      {actual ? <img src={actual.url} alt="" loading="lazy" className="h-16 w-24 shrink-0 rounded-lg border border-line object-cover" /> :
+        <span className="flex h-16 w-24 shrink-0 items-center justify-center rounded-lg bg-mist text-muted"><ImageIcon className="h-5 w-5" /></span>}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-bold">{titulo}</p>
+        <p className="truncate text-xs text-muted">{nota} · <code>{uso}</code></p>
+        <div className="mt-1.5 flex gap-1.5">
+          <label className="btn btn-secondary min-h-9 cursor-pointer px-2.5 py-1 text-xs">
+            <Upload className="h-3.5 w-3.5" /> {actual ? 'Cambiar' : 'Subir'}
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={subiendo} onChange={(e) => onSubir(e, uso)} />
+          </label>
+          {actual && <Btn variant="danger" className="min-h-9 px-2 py-1 text-xs" aria-label={`Quitar imagen de ${titulo}`} onClick={() => onQuitar(actual)}><Trash2 className="h-3.5 w-3.5" /></Btn>}
+        </div>
+      </div>
+    </li>
+  )
+}
+
 export default function MediaAdmin() {
   const ui = useUi()
   const st = useLoad(() => get('/api/admin/media'))
+  const sitio = useLoad(() => get('/api/public/site'))
   const [uso, setUso] = useState('')
   const [subiendo, setSubiendo] = useState(false)
 
@@ -45,6 +79,7 @@ export default function MediaAdmin() {
     try { await patch(`/api/admin/media/${m.id}`, { uso: nuevo.trim() }); ui.ok('Uso actualizado'); st.reload() } catch (err) { ui.err(err) }
   }
 
+  const problemas = (sitio.data?.textos?.problemas || '').split('\n').map((l) => l.split('|')[0].trim()).filter(Boolean)
   const accept = 'image/png,image/jpeg,image/webp,image/gif'
   return (
     <>
@@ -66,6 +101,28 @@ export default function MediaAdmin() {
                   </label>
                 </div>
               </section>
+
+              <section>
+                <h2 className="text-lg font-bold">Portadas y fondos de la web</h2>
+                <p className="mb-3 mt-1 text-sm text-muted">Una imagen por ranura; al subir otra se reemplaza la anterior. Mejor horizontal, ~2100 px de ancho, suave y sin texto (la web le pone un degradado encima). Sin imagen, la franja se ve como siempre. Los cambios se ven al reconstruir el sitio (Ajustes).</p>
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {PORTADAS.map(([uso, titulo, nota]) => (
+                    <Ranura key={uso} uso={uso} titulo={titulo} nota={nota} media={media} subiendo={subiendo} onSubir={(e, u) => subir(e, u, true)} onQuitar={borrar} />
+                  ))}
+                </ul>
+              </section>
+
+              {problemas.length > 0 && (
+                <section>
+                  <h2 className="text-lg font-bold">Imágenes de “¿Te suena familiar?”</h2>
+                  <p className="mb-3 mt-1 text-sm text-muted">Una por tarjeta de problema (arriba de la tarjeta). Si cambias el título de un problema en Textos, la ranura cambia de nombre.</p>
+                  <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {problemas.map((titulo) => (
+                      <Ranura key={titulo} uso={`problema_${slugify(titulo)}`} titulo={titulo} nota="Tarjeta" media={media} subiendo={subiendo} onSubir={(e, u) => subir(e, u, true)} onQuitar={borrar} />
+                    ))}
+                  </ul>
+                </section>
+              )}
 
               <section className="card space-y-3 p-5">
                 <h2 className="text-lg font-bold">Subir imagen a la galería</h2>

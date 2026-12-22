@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Seo from '../components/Seo.jsx'
 import Reveal from '../components/Reveal.jsx'
 import SectionHeading from '../components/SectionHeading.jsx'
+import PageCover from '../components/PageCover.jsx'
 import PostCard from '../components/PostCard.jsx'
 import CtaBanner from '../components/CtaBanner.jsx'
 import { Skeleton, ErrorState } from '../components/States.jsx'
@@ -12,7 +13,7 @@ import { useSite } from '../lib/site.jsx'
 const SIZE = 9
 
 export default function News() {
-  const { t } = useSite()
+  const { t, portada } = useSite()
   const [params] = useSearchParams()
   const page = Math.max(1, parseInt(params.get('pagina') || '1', 10) || 1)
   const { data, error, loading } = useApi(`/api/public/posts?page=${page}&size=${SIZE}`)
@@ -22,12 +23,9 @@ export default function News() {
   return (
     <>
       <Seo title={t.novedades_titulo || 'Novedades'} description={t.seo_novedades} />
-      <section className="relative overflow-hidden border-b border-line bg-mist">
-        <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden="true" />
-        <div className="container-nx relative py-16 sm:py-20">
-          <SectionHeading as="h1" title={t.novedades_titulo} subtitle={t.novedades_subtitulo} />
-        </div>
-      </section>
+      <PageCover imagen={portada('portada_novedades')}>
+        <SectionHeading as="h1" title={t.novedades_titulo} subtitle={t.novedades_subtitulo} />
+      </PageCover>
 
       <section className="container-nx py-14 sm:py-20">
         {error ? (

@@ -5,6 +5,7 @@ import Seo from '../components/Seo.jsx'
 import { articulo } from '../lib/jsonld.js'
 import { useSite } from '../lib/site.jsx'
 import Reveal from '../components/Reveal.jsx'
+import PageCover from '../components/PageCover.jsx'
 import CtaBanner from '../components/CtaBanner.jsx'
 import { PageLoading, ErrorState } from '../components/States.jsx'
 import NotFound from './NotFound.jsx'
@@ -14,7 +15,7 @@ import { fecha } from '../lib/format.js'
 export default function NewsDetail() {
   const { slug } = useParams()
   const { data: p, error, loading } = useApi(`/api/public/posts/${slug}`)
-  const { site } = useSite()
+  const { site, portada } = useSite()
 
   if (loading) return <PageLoading />
   if (error?.status === 404) return <NotFound />
@@ -24,9 +25,8 @@ export default function NewsDetail() {
     <>
       <Seo title={p.titulo} description={p.resumen} image={p.imagen_url} type="article" jsonLd={articulo(p, site)} />
       <article>
-        <header className="relative overflow-hidden border-b border-line bg-mist">
-          <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden="true" />
-          <div className="container-nx relative max-w-3xl py-12 sm:py-16">
+        <PageCover imagen={portada('portada_articulo')} innerClassName="max-w-3xl py-12 sm:py-16" className="">
+          <div>
             <Link to="/novedades" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-brand">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Todas las novedades
             </Link>
@@ -41,10 +41,10 @@ export default function NewsDetail() {
               {p.resumen && <p className="mt-4 text-lg leading-relaxed text-muted">{p.resumen}</p>}
             </Reveal>
           </div>
-        </header>
+        </PageCover>
         <div className="container-nx max-w-3xl py-12 sm:py-16">
           {p.imagen_url && (
-            <img src={p.imagen_url} alt={`Imagen de la novedad: ${p.titulo}`} className="mb-10 w-full rounded-2xl border border-line object-cover" />
+            <img src={p.imagen_url} alt={`Imagen de la novedad: ${p.titulo}`} decoding="async" fetchPriority="high" className="mb-10 w-full rounded-2xl border border-line object-cover" />
           )}
           <div className="prose-nx">
             <Markdown>{p.contenido}</Markdown>

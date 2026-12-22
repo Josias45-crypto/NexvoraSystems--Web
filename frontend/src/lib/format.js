@@ -57,3 +57,19 @@ export function iniciales(nombre) {
     .map((p) => p[0].toUpperCase())
     .join('')
 }
+
+/** Slug sin tildes ("Caja y stock a ojo" → "caja-y-stock-a-ojo"): une un título con su ranura de imagen. */
+export function slugify(texto) {
+  return (texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+/** Solo enlaces internos ("/ruta" o "/ruta#ancla"); cualquier otra cosa se descarta. */
+export function enlaceInterno(destino) {
+  const d = (destino || '').trim()
+  return /^\/(?!\/)[\w\-./#?=&%]*$/.test(d) ? d : ''
+}

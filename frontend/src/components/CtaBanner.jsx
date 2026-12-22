@@ -5,12 +5,19 @@ import { useSite } from '../lib/site.jsx'
 
 /** CTA final hacia el diagnóstico gratis (abre WhatsApp). */
 export default function CtaBanner({ title, subtitle, mensaje }) {
-  const { t, wa } = useSite()
+  const { t, wa, portada } = useSite()
+  const fondo = portada('fondo_cta')
   const href = wa(mensaje)
   return (
     <section className="container-nx py-16 sm:py-24">
       <Reveal className="relative overflow-hidden rounded-3xl bg-navy px-6 py-14 text-center sm:px-12 sm:py-20">
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          {fondo && (
+            <>
+              <img src={fondo} alt="" aria-hidden="true" width="2100" height="900" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-navy/85" />
+            </>
+          )}
           <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand/40 blur-3xl" />
           <div className="absolute -bottom-24 -right-16 h-72 w-72 rounded-full bg-cyan/30 blur-3xl" />
         </div>

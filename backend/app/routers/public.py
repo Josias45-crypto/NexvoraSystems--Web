@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from .. import models as m
@@ -53,8 +53,16 @@ def public_site(db: Session = Depends(get_db)):
     banner = db.scalars(
         select(m.Media).where(m.Media.uso == "banner_servicios").order_by(m.Media.id.desc())
     ).first()
+    # Portadas de página (portada_<página>), fondos (fondo_<zona>) y tarjetas de problemas (problema_<slug>):
+    # gana la imagen más reciente de cada uso.
+    ranuras: dict[str, str] = {}
+    filtro = or_(*[m.Media.uso.like(f"{pref}\\_%", escape="\\") for pref in ("portada", "fondo", "problema")])
+    for im in db.scalars(select(m.Media).where(filtro).order_by(m.Media.id)):
+        ranuras[im.uso] = im.url
     return {
         "banner_servicios": banner.url if banner else None,
+        "portadas": {k: v for k, v in ranuras.items() if not k.startswith("problema_")},
+        "problemas_imagenes": {k.removeprefix("problema_"): v for k, v in ranuras.items() if k.startswith("problema_")},
         "empresa": grupos.get("empresa", {}),
         "contacto": grupos.get("contacto", {}),
         "horario": grupos.get("horario", {}),

@@ -98,17 +98,17 @@ SETTINGS = {
     "texto_problemas_subtitulo": 'Lo que le quita tiempo y ventas a tu negocio, y cómo lo resolvemos.',
     "texto_problemas": (
         'Mensajes sin responder | Te escriben de noche o mientras atiendes. Cuando respondes, ya '
-        'compraron en otro lado. | Un asistente de IA responde al instante, a cualquier hora.\n'
+        'compraron en otro lado. | Un asistente de IA responde al instante, a cualquier hora. | /servicios/bot-ia\n'
         'Siempre las mismas preguntas | Precios, horarios, ubicación… todos los días lo mismo. | '
-        'Tu asistente responde por ti y tú te dedicas a vender.\n'
+        'Tu asistente responde por ti y tú te dedicas a vender. | /productos#bot-preguntas-frecuentes\n'
         'Citas y pedidos en el cuaderno | Se cruzan horarios y se pierden datos de clientes. | '
-        'Agenda y registro automáticos, todo en un solo lugar.\n'
+        'Agenda y registro automáticos, todo en un solo lugar. | /productos#agenda-citas\n'
         'Caja y stock a ojo | No sabes cuánto vendiste ni qué está por vencer. | Ventas, '
-        'inventario con alertas y caja cuadrada cada día.\n'
+        'inventario con alertas y caja cuadrada cada día. | /productos#inventario-caja\n'
         'Tareas repetitivas | Pasar ventas a Excel, mandar recordatorios, armar reportes… | Las '
-        'automatizamos y recuperas horas cada semana.\n'
+        'automatizamos y recuperas horas cada semana. | /servicios/automatizacion\n'
         'Nadie te encuentra en internet | Tus clientes te buscan y no te ven. | Una web que '
-        'muestra tu negocio y lleva a tus clientes a WhatsApp.'
+        'muestra tu negocio y lleva a tus clientes a WhatsApp. | /servicios/landing-page'
     ),
     "texto_servicios_titulo": 'Soluciones para tu negocio, con precio claro',
     "texto_servicios_subtitulo": 'Parte de una versión básica y suma solo lo que necesitas.',
@@ -188,8 +188,8 @@ SETTINGS = {
     "texto_seo_titulo_inicio": 'Software y asistentes de IA desde Huánuco para todo el Perú',
     "texto_seo_titulo_boticasalud": 'BoticaSalud, sistema de ventas para boticas (y AuraModa para tiendas de ropa)',
     "texto_seo_inicio": (
-        'Software a medida, bots de WhatsApp y asistentes de IA que atienden y agendan por tu '
-        'negocio 24/7. Desde Huánuco y Tocache llegamos a todo el Perú. Diagnóstico gratis.'
+        'Software a medida, bots de WhatsApp y asistentes de IA que atienden y agendan por ti '
+        '24/7. Desde Huánuco llegamos a todo el Perú. Diagnóstico gratis.'
     ),
     "texto_seo_servicios": (
         'Bots de IA y WhatsApp, automatizaciones, landing pages, webs y sistemas a medida con '
