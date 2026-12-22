@@ -1,5 +1,6 @@
 """Utilidades de seguridad: IP del cliente, rate limit, CSRF y cabeceras HTTP."""
 
+import hashlib
 import hmac
 import ipaddress
 import secrets
@@ -137,37 +138,111 @@ class RedisWindow(SlidingWindow):
 
 
 class LoginGuard:
-    """Fallos de login por IP: tras N fallos en la ventana, bloqueo temporal."""
+    """Fuerza bruta en el login: cuenta por IP y por usuario; tras N intentos seguidos sin éxito, bloqueo temporal.
+
+    Usa Redis si hay REDIS_URL y memoria si no (o si Redis falla). El intento se cuenta ANTES de comprobar la
+    contraseña, así una ráfaga de peticiones simultáneas no se salta el límite. El contador se olvida tras
+    LOGIN_VENTANA_MIN sin intentos o al entrar bien. Ningún bloqueo es permanente.
+    """
+
+    PREFIJO = "nexvora:login"
 
     def __init__(self) -> None:
-        self.fallos = SlidingWindow()
-        self._bloqueos: dict[str, float] = {}
+        self._cuentas: dict[str, tuple[int, float]] = {}  # clave -> (intentos, caduca)
+        self._bloqueos: dict[str, float] = {}  # clave -> fin del bloqueo
         self._lock = threading.Lock()
 
-    def segundos_bloqueo(self, ip: str) -> int:
-        with self._lock:
-            hasta = self._bloqueos.get(ip, 0)
-            restante = hasta - time.monotonic()
-            if restante <= 0:
-                self._bloqueos.pop(ip, None)
-                return 0
-            return int(restante) + 1
+    @staticmethod
+    def _claves(ip: str, usuario: str) -> tuple[str, str]:
+        # El usuario escrito se guarda solo como hash (alguien podría teclear ahí su contraseña).
+        huella = hashlib.sha256(usuario.strip().lower().encode()).hexdigest()[:32]
+        return f"ip:{ip}", f"u:{huella}"
 
-    def registrar_fallo(self, ip: str) -> None:
+    def reservar(self, ip: str, usuario: str) -> tuple[int, dict[str, int]]:
+        """Devuelve (segundos de bloqueo, cuentas). Si no hay bloqueo, suma un intento a la IP y al usuario."""
         cfg = get_settings()
-        self.fallos.add(ip)
-        if self.fallos.count(ip, cfg.LOGIN_VENTANA_MIN * 60) >= cfg.LOGIN_MAX_INTENTOS:
-            with self._lock:
-                self._bloqueos[ip] = time.monotonic() + cfg.LOGIN_BLOQUEO_MIN * 60
-            self.fallos.reset(ip)
+        claves = self._claves(ip, usuario)
+        espera = max(self._espera(k) for k in claves)
+        if espera:
+            return espera, {}
+        cuentas = {k: self._sumar(k, cfg.LOGIN_VENTANA_MIN * 60) for k in claves}
+        excedidas = [k for k, n in cuentas.items() if n > cfg.LOGIN_MAX_INTENTOS]
+        for k in excedidas:
+            self._bloquear(k, cfg.LOGIN_BLOQUEO_MIN * 60)
+        return (cfg.LOGIN_BLOQUEO_MIN * 60 if excedidas else 0), cuentas
 
-    def registrar_exito(self, ip: str) -> None:
-        self.fallos.reset(ip)
+    def fallo(self, cuentas: dict[str, int]) -> bool:
+        """Confirma que el intento reservado falló. True si con él se activa un bloqueo."""
+        cfg = get_settings()
+        llenas = [k for k, n in cuentas.items() if n >= cfg.LOGIN_MAX_INTENTOS]
+        for k in llenas:
+            self._bloquear(k, cfg.LOGIN_BLOQUEO_MIN * 60)
+        return bool(llenas)
+
+    def exito(self, ip: str, usuario: str) -> None:
+        for k in self._claves(ip, usuario):
+            with self._lock:
+                self._cuentas.pop(k, None)
+            self._redis(lambda r, k=k: r.delete(f"{self.PREFIJO}:n:{k}"))
 
     def reset(self) -> None:
-        self.fallos.reset()
         with self._lock:
+            self._cuentas.clear()
             self._bloqueos.clear()
+        self._redis(lambda r: [r.delete(k) for k in r.scan_iter(f"{self.PREFIJO}:*")])
+
+    # --- Almacenamiento ---
+    @staticmethod
+    def _redis(operacion):
+        """Ejecuta `operacion` en Redis. None si no hay Redis o falló (se usa la memoria)."""
+        r = cache.get_redis()
+        if r is None:
+            return None
+        try:
+            return operacion(r)
+        except Exception as e:  # noqa: BLE001
+            cache.marcar_caido(e)
+            return None
+
+    def _espera(self, clave: str) -> int:
+        ttl = self._redis(lambda r: r.ttl(f"{self.PREFIJO}:b:{clave}"))
+        with self._lock:
+            restante = self._bloqueos.get(clave, 0) - time.monotonic()
+            if restante <= 0:
+                self._bloqueos.pop(clave, None)
+        return max(ttl or 0, int(restante) + 1 if restante > 0 else 0, 0)
+
+    def _sumar(self, clave: str, ventana: int) -> int:
+        def en_redis(r):
+            k = f"{self.PREFIJO}:n:{clave}"
+            pipe = r.pipeline()
+            pipe.incr(k)
+            pipe.expire(k, ventana)
+            return pipe.execute()[0]
+
+        n = self._redis(en_redis)
+        if n is not None:
+            return n
+        ahora = time.monotonic()
+        with self._lock:
+            if len(self._cuentas) > 1000:  # no acumular claves viejas
+                self._cuentas = {k: v for k, v in self._cuentas.items() if v[1] > ahora}
+            n, caduca = self._cuentas.get(clave, (0, 0.0))
+            n = n + 1 if caduca > ahora else 1
+            self._cuentas[clave] = (n, ahora + ventana)
+            return n
+
+    def _bloquear(self, clave: str, segundos: int) -> None:
+        def en_redis(r):
+            r.set(f"{self.PREFIJO}:b:{clave}", "1", ex=segundos)
+            r.delete(f"{self.PREFIJO}:n:{clave}")
+            return True
+
+        if self._redis(en_redis):
+            return
+        with self._lock:
+            self._bloqueos[clave] = time.monotonic() + segundos
+            self._cuentas.pop(clave, None)
 
 
 login_guard = LoginGuard()
@@ -230,9 +305,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         if path.startswith("/admin"):
             h["X-Robots-Tag"] = "noindex, nofollow"
         if path.startswith("/api/"):
-            h.setdefault("Cache-Control", "no-store")
             if path.startswith(("/api/admin", "/api/auth")):
                 h["X-Robots-Tag"] = "noindex, nofollow"
+        if path.startswith("/api/") or path == "/admin" or path.startswith("/admin/"):
+            h["Cache-Control"] = "no-store"
         if get_settings().is_production:
             h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         return response

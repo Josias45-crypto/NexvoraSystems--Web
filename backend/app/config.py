@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     # Detrás de Cloudflare Tunnel: true para tomar la IP real de CF-Connecting-IP / X-Forwarded-For
     # (solo si la conexión directa viene de una red privada/loopback).
     TRUST_PROXY_HEADERS: bool = False
-    # Fuerza bruta en el login: N fallos en VENTANA minutos por IP → bloqueo de BLOQUEO minutos.
+    # Fuerza bruta en el login: N fallos seguidos (por IP o por usuario; VENTANA sin intentos reinicia) → bloqueo de BLOQUEO minutos.
     LOGIN_MAX_INTENTOS: int = 5
     LOGIN_VENTANA_MIN: int = 15
     LOGIN_BLOQUEO_MIN: int = 15
@@ -70,6 +70,11 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.ENV.strip().lower() == "production"
+
+    @property
+    def sesion_horas(self) -> int:
+        """Vigencia de la sesión admin: JWT_EXPIRE_HOURS acotado a 1–12."""
+        return min(max(self.JWT_EXPIRE_HOURS, 1), 12)
 
     @property
     def cookie_secure(self) -> bool:

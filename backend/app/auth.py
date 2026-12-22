@@ -14,8 +14,8 @@ COOKIE_NAME = "nexvora_admin"
 ALGORITHM = "HS256"
 log = logging.getLogger("nexvora.auth")
 
-# Hash ficticio para que un usuario inexistente tarde lo mismo que uno real (no revela si existe).
-_DUMMY_HASH = bcrypt.hashpw(b"nexvora-dummy-password", bcrypt.gensalt())
+# Textos de ejemplo que no sirven como secreto en producción.
+_SECRETOS_DE_EJEMPLO = ("cambia", "change", "default", "secret", "ejemplo", "example", "minimo", "mínimo")
 
 
 @lru_cache
@@ -31,9 +31,20 @@ def _admin_hash() -> bytes:
 
 
 def _secret() -> str:
-    secret = get_settings().JWT_SECRET
-    if not secret or len(secret) < 32:
-        raise RuntimeError("JWT_SECRET debe definirse en .env (mínimo 32 caracteres)")
+    cfg = get_settings()
+    secret = cfg.JWT_SECRET.strip()
+    motivo = ""
+    if len(secret) < 32:
+        motivo = "está vacío o tiene menos de 32 caracteres"
+    elif cfg.is_production and (len(set(secret)) < 10 or any(x in secret.lower() for x in _SECRETOS_DE_EJEMPLO)):
+        motivo = "es un valor de ejemplo o por defecto"
+    if motivo:
+        msg = (
+            f"JWT_SECRET {motivo}. Genera uno con: "
+            'python -c "import secrets;print(secrets.token_urlsafe(48))" y ponlo en .env'
+        )
+        log.critical("La aplicación no puede iniciar: %s", msg)
+        raise RuntimeError(msg)
     return secret
 
 
@@ -45,15 +56,15 @@ def check_config() -> None:
 
 def verify_credentials(usuario: str, password: str) -> bool:
     ok_user = hmac.compare_digest(usuario.encode(), get_settings().ADMIN_USER.encode())
-    # bcrypt siempre se ejecuta (tiempo constante con o sin usuario válido).
-    ok_pwd = bcrypt.checkpw(password.encode()[:72], _admin_hash() if ok_user else _DUMMY_HASH)
+    # bcrypt se ejecuta siempre contra el mismo hash: igual tiempo (mismo coste) exista o no el usuario.
+    ok_pwd = bcrypt.checkpw(password.encode()[:72], _admin_hash())
     return ok_user and ok_pwd
 
 
 def create_session(usuario: str) -> tuple[str, str]:
     """Devuelve (jwt, csrf). El token CSRF va firmado dentro del JWT y también en una cookie legible."""
     csrf = new_csrf_token()
-    exp = datetime.now(timezone.utc) + timedelta(hours=get_settings().JWT_EXPIRE_HOURS)
+    exp = datetime.now(timezone.utc) + timedelta(hours=get_settings().sesion_horas)
     token = jwt.encode({"sub": usuario, "exp": exp, "csrf": csrf}, _secret(), algorithm=ALGORITHM)
     return token, csrf
 

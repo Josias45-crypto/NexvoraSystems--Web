@@ -1,7 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query, Request, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
+from starlette.background import BackgroundTask
 
+from .. import alertas
 from .. import models as m
 from .. import schemas as s
 from ..audit import audit
@@ -158,30 +161,43 @@ def quote_estimate(body: s.QuoteIn, db: Session = Depends(get_db)):
 
 
 # --- Auth admin ---
-CREDENCIALES_INVALIDAS = "Credenciales inválidas"
+CREDENCIALES_INVALIDAS = "Usuario o contraseña incorrectos"
 
 
 @router.post("/auth/login")
-def login(body: s.LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
+def login(
+    body: s.LoginIn,
+    request: Request,
+    response: Response,
+    tareas: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     ip = client_ip(request)
-    espera = login_guard.segundos_bloqueo(ip)
+    espera, cuentas = login_guard.reservar(ip, body.usuario)
     if espera:
         raise HTTPException(
             429,
             f"Demasiados intentos. Intenta de nuevo en {max(1, round(espera / 60))} min.",
             headers={"Retry-After": str(espera)},
         )
+    intentos = max(cuentas.values())
     if not verify_credentials(body.usuario, body.password):
-        login_guard.registrar_fallo(ip)
+        aviso = BackgroundTask(alertas.bloqueo, ip, intentos) if login_guard.fallo(cuentas) else None
         # Solo se registra el usuario intentado (recortado), nunca la contraseña.
         audit(db, request, body.usuario[:50], "login_fallido", "auth")
-        raise HTTPException(401, CREDENCIALES_INVALIDAS)
+        # Se devuelve (no se lanza) para que el aviso salga después de responder.
+        return JSONResponse({"detail": CREDENCIALES_INVALIDAS}, status_code=401, background=aviso)
 
-    login_guard.registrar_exito(ip)
+    login_guard.exito(ip, body.usuario)
+    conocida = db.scalars(
+        select(m.AuditLog.id).where(m.AuditLog.accion == "login_ok", m.AuditLog.ip == ip).limit(1)
+    ).first()
+    if conocida is None:
+        tareas.add_task(alertas.ip_nueva, ip, intentos)
     audit(db, request, body.usuario, "login_ok", "auth")
     cfg = get_settings()
     token, csrf = create_session(body.usuario)
-    comunes = dict(secure=cfg.cookie_secure, samesite="strict", max_age=cfg.JWT_EXPIRE_HOURS * 3600, path="/")
+    comunes = dict(secure=cfg.cookie_secure, samesite="strict", max_age=cfg.sesion_horas * 3600, path="/")
     response.set_cookie(COOKIE_NAME, token, httponly=True, **comunes)
     # Cookie legible por el frontend para enviar X-CSRF-Token (double submit; también va firmado en el JWT).
     response.set_cookie(CSRF_COOKIE, csrf, httponly=False, **comunes)

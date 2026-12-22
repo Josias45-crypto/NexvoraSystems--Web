@@ -7,6 +7,7 @@ from PIL import Image
 from app import models as m
 from app.database import SessionLocal
 from app.main import app
+from app.security import login_guard, public_limiter
 from conftest import PASSWORD, USUARIO
 
 # --- Autorización: todas las rutas admin exigen sesión ---
@@ -49,7 +50,7 @@ def test_login_mensaje_generico(client):
     a = client.post("/api/auth/login", json={"usuario": "noexiste", "password": "x"})
     b = client.post("/api/auth/login", json={"usuario": USUARIO, "password": "incorrecta"})
     assert a.status_code == b.status_code == 401
-    assert a.json()["detail"] == b.json()["detail"] == "Credenciales inválidas"
+    assert a.json()["detail"] == b.json()["detail"] == "Usuario o contraseña incorrectos"
 
 
 def test_login_bloqueo_tras_5_fallos(client):
@@ -287,3 +288,146 @@ def test_prompt_incluye_catalogo_sin_plazos(client):
         p = construir_system_prompt(db)
     assert "Página Express" in p and "No incluye" in p and "BoticaSalud" in p and "AuraModa" in p
     assert "Plazo referencial" not in p and "VendeMas" not in p and "Cumbre" not in p
+
+
+# --- Login blindado ---
+
+
+def _login(client, usuario=USUARIO, password="mal", ip=None):
+    cabeceras = {"CF-Connecting-IP": ip} if ip else {}
+    return client.post("/api/auth/login", json={"usuario": usuario, "password": password}, headers=cabeceras)
+
+
+@pytest.fixture
+def tras_proxy(monkeypatch):
+    """Simula el túnel: conexión directa privada y la IP real en CF-Connecting-IP."""
+    from app import security
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "TRUST_PROXY_HEADERS", True)
+    original = security._ip_valida
+    monkeypatch.setattr(security, "_ip_valida", lambda v: "127.0.0.1" if v == "testclient" else original(v))
+
+
+class RedisFalso:
+    def __init__(self):
+        self.datos, self._cola = {}, []
+
+    def ttl(self, k):
+        return self.datos[k][1] if k in self.datos else -2
+
+    def set(self, k, v, ex):
+        self.datos[k] = [v, ex]
+
+    def delete(self, *ks):
+        for k in ks:
+            self.datos.pop(k, None)
+
+    def scan_iter(self, patron):
+        return [k for k in self.datos if k.startswith(patron.rstrip("*"))]
+
+    def pipeline(self):
+        return self
+
+    def incr(self, k):
+        self.datos.setdefault(k, [0, -1])[0] += 1
+        self._cola.append(self.datos[k][0])
+
+    def expire(self, k, s):
+        self.datos[k][1] = s
+        self._cola.append(True)
+
+    def execute(self):
+        r, self._cola = self._cola, []
+        return r
+
+
+def test_desbloqueo_pasado_el_tiempo(client, monkeypatch):
+    from app import security
+
+    reloj = [1000.0]
+    monkeypatch.setattr(security.time, "monotonic", lambda: reloj[0])
+    for _ in range(5):
+        _login(client)
+    assert _login(client, password=PASSWORD).status_code == 429
+    reloj[0] += 15 * 60 + 1
+    assert _login(client, password=PASSWORD).status_code == 200
+
+
+def test_bloqueo_por_usuario_y_por_ip(client, tras_proxy):
+    for i in range(5):  # mismo usuario, IPs distintas
+        assert _login(client, ip=f"203.0.113.{i}").status_code == 401
+    assert _login(client, password=PASSWORD, ip="203.0.113.99").status_code == 429
+    login_guard.reset()
+    for i in range(5):  # misma IP, usuarios distintos
+        assert _login(client, usuario=f"u{i}", ip="198.51.100.7").status_code == 401
+    assert _login(client, password=PASSWORD, ip="198.51.100.7").status_code == 429
+    assert _login(client, password=PASSWORD, ip="198.51.100.8").status_code == 200
+
+
+def test_bloqueo_con_redis(client, monkeypatch):
+    from app import cache
+
+    falso = RedisFalso()
+    monkeypatch.setattr(cache, "get_redis", lambda: falso)
+    for _ in range(5):
+        assert _login(client).status_code == 401
+    r = _login(client, password=PASSWORD)
+    assert r.status_code == 429 and r.headers["retry-after"] == "900"
+    assert any(k.startswith("nexvora:login:b:") for k in falso.datos)
+    assert not any(USUARIO in k for k in falso.datos if ":u:" in k)
+
+
+def test_aviso_de_bloqueo_sin_datos_sensibles(client, tras_proxy, telegram_falso):
+    for _ in range(5):
+        _login(client, usuario="usuario-escrito", password="clave-escrita", ip="203.0.113.50")
+    _login(client, usuario="usuario-escrito", password="clave-escrita", ip="203.0.113.50")
+    assert len(telegram_falso) == 1
+    aviso = telegram_falso[0]
+    assert "IP: 203.0.113.50" in aviso and "Intentos: 5" in aviso and "Hora" in aviso
+    assert "usuario-escrito" not in aviso and "clave-escrita" not in aviso
+
+
+def test_aviso_solo_en_ip_nueva(client, tras_proxy, telegram_falso):
+    assert _login(client, password=PASSWORD, ip="192.0.2.33").status_code == 200
+    public_limiter.reset()  # que no sea el límite de avisos lo que calle el segundo
+    assert _login(client, password=PASSWORD, ip="192.0.2.33").status_code == 200
+    assert len(telegram_falso) == 1 and "192.0.2.33" in telegram_falso[0]
+
+
+# --- JWT y arranque ---
+
+
+@pytest.mark.parametrize("secreto", ["", "corto", "cambia-este-secreto-por-uno-largo-y-seguro", "a" * 48])
+def test_jwt_secret_debil_impide_arrancar(monkeypatch, secreto):
+    from app.auth import check_config
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "ENV", "production")
+    monkeypatch.setattr(get_settings(), "JWT_SECRET", secreto)
+    with pytest.raises(RuntimeError, match="JWT_SECRET"):
+        check_config()
+
+
+def test_sesion_maximo_12_horas(monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "JWT_EXPIRE_HOURS", 720)
+    assert get_settings().sesion_horas == 12
+
+
+# --- Rutas y caché ---
+
+
+def test_no_hay_rutas_abiertas_por_error():
+    publicas = {"/api/health", "/api/quote/estimate", "/api/auth/login", "/api/auth/logout"}
+    protegidas = ("/api/admin/", "/api/public/", "/api/chat/")
+    sueltas = {p for p in app.openapi()["paths"] if not p.startswith(protegidas)} - publicas
+    assert sueltas == {"/api/auth/me"}  # exige sesión (test_me_sin_sesion_401)
+
+
+def test_no_store_en_admin_y_api(client):
+    for ruta in ("/admin", "/admin/login", "/api/health", "/api/admin/services"):
+        r = client.get(ruta)
+        assert r.headers["cache-control"] == "no-store", ruta
+        assert r.headers["x-content-type-options"] == "nosniff"

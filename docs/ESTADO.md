@@ -15,6 +15,16 @@ cd ../frontend && npm run dev                                # terminal 2 → ht
 **Catálogo:** 10 productos en la tabla `products` (Página Express S/500 … Tienda con pasarela S/3,500) y 6 servicios; se editan desde el panel. **Ranuras de imagen:** ver CLAUDE.md (portadas, `fondo_cta`, `problema_<slug>`).
 
 ## Hecho
+### Login del panel reforzado
+- 5 fallos seguidos por IP **o** por usuario → 429 durante 15 min (Redis; memoria si no hay). Se cuenta antes de comprobar la clave (ráfagas incluidas).
+- Mensaje "Usuario o contraseña incorrectos"; bcrypt siempre contra el hash real (mismo tiempo).
+- Sesión máx. 12 h (8 por defecto). La app no arranca con `JWT_SECRET` débil o de ejemplo.
+- Telegram (`app/alertas.py`): bloqueo y acceso desde IP nueva (según la auditoría), uno por tipo e IP cada 15 min.
+- `no-store` en `/admin` y `/api`. Ya existían: IP real de `CF-Connecting-IP`, cabeceras/HSTS, `/api/admin/*` con sesión y CSRF.
+- Sin variables ni migraciones nuevas.
+- Límite conocido: fallos repetidos contra el usuario admin desde cualquier IP también te bloquean 15 min. Desbloquear:
+  `docker compose exec nexvora-redis sh -c "redis-cli --scan --pattern 'nexvora:login:*' | xargs -r redis-cli del"`
+
 ### Bot en vivo y "qué incluye" (migración 0010)
 - El prompt se arma en cada mensaje, sin caché (se quitó `PROMPT_CACHE_SEG`): productos, servicios, extras, complejidad, settings, textos de Nosotros/proceso/complementos, disponibilidad semanal y promo.
 - Se desactivaron las entradas del bot que duplicaban esos datos (solo si seguían originales).

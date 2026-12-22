@@ -21,7 +21,7 @@ export default function Login() {
       await login(f.usuario.trim(), f.password)
       nav(state?.from?.startsWith('/admin') ? state.from : '/admin', { replace: true })
     } catch (err) {
-      setError(err.status === 401 ? 'Credenciales inválidas.' : err.message)
+      setError(err.status === 401 ? 'Usuario o contraseña incorrectos.' : err.message)
       setF((v) => ({ ...v, password: '' }))
     } finally {
       setCargando(false)

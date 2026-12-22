@@ -48,12 +48,13 @@ def client(_app):
 
 
 @pytest.fixture
-def admin(client):
+def admin(client, telegram_falso):
     """Cliente con sesión iniciada; devuelve (client, cabeceras con CSRF)."""
     r = client.post("/api/auth/login", json={"usuario": USUARIO, "password": PASSWORD})
     assert r.status_code == 200, r.text
     csrf = client.cookies.get(CSRF_COOKIE)
     assert csrf
+    telegram_falso.clear()  # fuera el aviso de "IP nueva" del propio inicio de sesión
     return client, {"X-CSRF-Token": csrf}
 
 
