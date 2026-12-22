@@ -247,6 +247,11 @@ PLAZOS = {
     "sistema-a-medida": "4–8+ semanas",
 }
 
+# Portadas (uso portada_<página>) y tarjetas de problemas (uso problema_<slug>) sembradas desde seed_media/.
+SEED_PORTADAS = ["portada_nosotros", "portada_contacto", "portada_novedades", "portada_productos"]
+SEED_PROBLEMAS = ["mensajes-sin-responder", "siempre-las-mismas-preguntas", "citas-y-pedidos-en-el-cuaderno",
+                  "caja-y-stock-a-ojo", "tareas-repetitivas", "nadie-te-encuentra-en-internet"]
+
 # Imágenes reutilizadas de legacy/img → uploads/ (Media). uso "servicio_<slug>" = galería del servicio.
 MEDIA: list[tuple[str, str, str, str]] = []  # (origen en legacy/img, archivo, tipo, uso); vacío: las capturas antiguas de BoticaSalud se retiraron
 
@@ -662,10 +667,37 @@ def run(force: bool = False) -> None:
                 shutil.copyfile(src, dst)
             creados += upsert(db, Media, {"archivo": archivo}, {"tipo": "image/webp", "uso": uso}, False)[1]
 
+        # Portadas de página y tarjetas de problemas: una sola vez por ranura (marca seed_media_<uso>).
+        # Si ya hay una imagen con ese uso (subida desde el panel), o se borró la sembrada, no se vuelve a crear.
+        ranuras = [(u, f"{u.replace('_', '-', 1)}.webp") for u in SEED_PORTADAS]
+        ranuras += [(f"problema_{sl}", f"problema-{sl}.webp") for sl in SEED_PROBLEMAS]
+        for uso, archivo in ranuras:
+            marca = f"seed_media_{uso}"
+            src, dst = SEED_MEDIA / archivo, upload_dir / archivo
+            if not src.exists() or db.scalars(select(Setting).filter_by(clave=marca)).first():
+                continue
+            db.add(Setting(clave=marca, valor="1"))
+            if db.scalars(select(Media).filter_by(uso=uso)).first():
+                continue
+            if not dst.exists():
+                shutil.copyfile(src, dst)
+            creados += upsert(db, Media, {"archivo": archivo}, {"tipo": "image/webp", "uso": uso}, False)[1]
+
         for data in POSTS:
             data = dict(data)
             slug = data.pop("slug")
-            creados += upsert(db, Post, {"slug": slug}, {**data, "publicado": True}, force)[1]
+            post, nuevo = upsert(db, Post, {"slug": slug}, {**data, "publicado": True}, force)
+            creados += nuevo
+            # Portada del artículo: una sola vez; solo si el artículo no tiene imagen (no pisa el panel).
+            archivo, marca = f"novedad-{slug}.webp", f"seed_media_novedad_{slug}"
+            src, dst = SEED_MEDIA / archivo, upload_dir / archivo
+            if src.exists() and not db.scalars(select(Setting).filter_by(clave=marca)).first():
+                db.add(Setting(clave=marca, valor="1"))
+                if post.imagen is None:
+                    if not dst.exists():
+                        shutil.copyfile(src, dst)
+                    media = upsert(db, Media, {"archivo": archivo}, {"tipo": "image/webp", "uso": f"novedad_{slug}"}, False)[0]
+                    post.imagen = media
 
         db.commit()
         print(f"Seed OK: {creados} registros nuevos{' (force: existentes sobrescritos)' if force else ''}.")

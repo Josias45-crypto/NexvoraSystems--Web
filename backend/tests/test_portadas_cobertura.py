@@ -53,3 +53,32 @@ def test_barrido_cobertura():
 def test_destinos_problemas():
     out = mig._con_destinos("Mensajes sin responder | a | b\nOtro | c | d\nCaja y stock a ojo | a | b | /x")
     assert out.split("\n") == ["Mensajes sin responder | a | b | /servicios/bot-ia", "Otro | c | d", "Caja y stock a ojo | a | b | /x"]
+
+
+def test_seed_portadas_problemas_y_articulos(client):
+    site = client.get("/api/public/site").json()
+    assert site["portadas"]["portada_contacto"] == "/uploads/portada-contacto.webp"
+    assert site["portadas"]["portada_productos"] == "/uploads/portada-productos.webp"
+    assert site["portadas"]["portada_novedades"] == "/uploads/portada-novedades.webp"
+    assert len(site["problemas_imagenes"]) >= 6
+    assert site["problemas_imagenes"]["tareas-repetitivas"] == "/uploads/problema-tareas-repetitivas.webp"
+    assert client.get("/uploads/problema-tareas-repetitivas.webp").status_code == 200
+    posts = client.get("/api/public/posts").json()["items"]
+    assert posts and all(p["imagen_url"] and p["imagen_url"].startswith("/uploads/novedad-") for p in posts)
+
+
+def test_seed_portadas_una_sola_vez(client):
+    import seed
+    from app.models import Post, Setting
+
+    with SessionLocal() as db:
+        for im in db.query(Media).filter(Media.uso == "problema_caja-y-stock-a-ojo").all():
+            db.delete(im)
+        post = db.query(Post).first()
+        post.imagen = None
+        db.query(Setting).filter(Setting.clave == f"seed_media_novedad_{post.slug}").first().valor = "1"
+        db.commit()
+    seed.run()
+    with SessionLocal() as db:
+        assert db.query(Media).filter(Media.uso == "problema_caja-y-stock-a-ojo").count() == 0
+        assert db.query(Post).first().imagen_id is None

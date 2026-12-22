@@ -10,8 +10,8 @@
 - Portadas: `PageCover` (imagen suave + degradado; sin imagen se ve como antes) en Nosotros, Contacto, Novedades, Productos, detalle de servicio y de novedad; hero de Inicio y fondo del CTA final. Usos en panel Imágenes (sección "Portadas y fondos"): `portada_inicio|nosotros|contacto|novedades|productos|servicio|articulo`, `fondo_cta`. `/api/public/site` expone `portadas` y `problemas_imagenes`.
 - "¿Te suena familiar?": cada tarjeta lleva imagen (uso `problema_<slug del título>`, sin pie) y es un enlace (4.ª columna del texto, editable en Textos; solo rutas internas). `/productos#slug` desplaza suave y resalta la tarjeta.
 - Novedades: la imagen de portada (editable al crear/editar) ya salía en lista, detalle y `og:image`.
-- Sin imágenes nuevas en `imagenes-nuevas/` (todas las PNG ya estaban sembradas): las ranuras quedan vacías hasta subirlas desde el panel.
-- pytest: 190 OK. `npm run build:spa` OK. `npm audit`: 0.
+- Imágenes sembradas desde `backend/seed_media/` (WebP; portadas ≤2100 px, resto ≤1600): `portada-{nosotros,contacto,novedades,productos}.webp` (uso `portada_*`), `problema-<slug>.webp` (6 tarjetas) y `novedad-<slug>.webp` (portada de los 2 artículos). Una sola vez por ranura (marca `seed_media_<uso>`); no pisa lo del panel, ni vuelve si se borra. Ranuras aún vacías: `portada_inicio`, `portada_servicio`, `portada_articulo`, `fondo_cta`.
+- pytest: 192 OK. `npm run build:spa` OK. `npm audit`: 0.
 
 ### Imágenes de servicios y banner (post fase 7)
 - `backend/seed_media/`: `banner-servicios.webp` (uso `banner_servicios`, entre el título de `/servicios` y las tarjetas) y `servicio-<slug>.webp` para bot-ia, automatizacion, landing-page, web-corporativa y sistema-a-medida (uso `servicio_<slug>`). Siembra una sola vez por imagen (marca `seed_media_<clave>`); no pisa lo subido desde el panel.
