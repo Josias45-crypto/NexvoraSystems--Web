@@ -15,7 +15,7 @@ import { fecha } from '../lib/format.js'
 export default function NewsDetail() {
   const { slug } = useParams()
   const { data: p, error, loading } = useApi(`/api/public/posts/${slug}`)
-  const { site, portada } = useSite()
+  const { site } = useSite()
 
   if (loading) return <PageLoading />
   if (error?.status === 404) return <NotFound />
@@ -25,20 +25,20 @@ export default function NewsDetail() {
     <>
       <Seo title={p.titulo} description={p.resumen} image={p.imagen_url} type="article" jsonLd={articulo(p, site)} />
       <article>
-        <PageCover imagen={portada('portada_articulo')} innerClassName="max-w-3xl py-12 sm:py-16" className="">
+        <PageCover inicio="portada_articulo" lado="izquierda" innerClassName="max-w-3xl py-12 sm:py-16">
           <div>
-            <Link to="/novedades" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-brand">
+            <Link to="/novedades" className="inline-flex items-center gap-1.5 text-sm font-medium text-white/75 hover:text-white">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Todas las novedades
             </Link>
             <Reveal className="mt-6">
-              <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
-                {p.etiqueta && <span className="eyebrow">{p.etiqueta}</span>}
+              <div className="flex flex-wrap items-center gap-3 text-sm text-white/75">
+                {p.etiqueta && <span className="eyebrow eyebrow-light">{p.etiqueta}</span>}
                 <time dateTime={p.fecha}>{fecha(p.fecha)}</time>
               </div>
-              <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-navy text-balance sm:text-[2.6rem]">
+              <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white text-balance sm:text-[2.6rem]">
                 {p.titulo}
               </h1>
-              {p.resumen && <p className="mt-4 text-lg leading-relaxed text-muted">{p.resumen}</p>}
+              {p.resumen && <p className="mt-4 text-lg leading-relaxed text-white/80">{p.resumen}</p>}
             </Reveal>
           </div>
         </PageCover>

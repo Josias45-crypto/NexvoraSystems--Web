@@ -52,7 +52,7 @@ Servidor (desde la raíz del repo; ver README): `git pull && docker compose up -
 
 ## Imágenes: ranuras (panel Imágenes, campo "uso")
 Gana la más reciente de cada uso. Sembradas una sola vez (marca `seed_media_<uso>`), sin pisar lo del panel.
-- Portadas: `portada_inicio|nosotros|contacto|novedades|productos|servicio|articulo`, `fondo_cta` (componente `PageCover`; sin imagen se ve como antes).
+- Portadas: `portada_inicio|nosotros|contacto|novedades|productos|servicio|articulo` (y cualquier otra `portada_*`), `fondo_cta`. `PageCover` es el único encabezado: azul marino, texto blanco y carrusel con fundido de todas las `portada_*` (`SEGUNDOS_POR_IMAGEN`); sin imágenes queda azul liso. El pre-renderizado usa `reducedMotion` para incluir solo la primera.
 - `problema_<slug del título>` (6 tarjetas de "¿Te suena familiar?"), `producto_<slug>`, `servicio_<slug>`, `banner_servicios`, `foto_perfil`.
 - Portada de cada novedad: se elige al crear/editar el artículo.
 - Procesar imágenes nuevas: WebP (portadas ≤2100 px, resto ≤1600) en `backend/seed_media/` y registrar el uso en `seed.py`.

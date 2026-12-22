@@ -39,7 +39,7 @@ function FounderPhoto({ f }) {
 }
 
 export default function About() {
-  const { site, t, loading, error, marca, portada } = useSite()
+  const { site, t, loading, error, marca } = useSite()
   if (loading) return <PageLoading />
   if (error) return <ErrorState />
   const f = site.fundador || {}
@@ -50,8 +50,8 @@ export default function About() {
   return (
     <>
       <Seo title="Nosotros" description={t.seo_nosotros} image={f.foto_url} />
-      <PageCover imagen={portada('portada_nosotros')}>
-        <SectionHeading as="h1" eyebrow={`Sobre ${marca}`} title={t.nosotros_titulo} subtitle={t.nosotros_intro} />
+      <PageCover inicio="portada_nosotros">
+        <SectionHeading light as="h1" eyebrow={`Sobre ${marca}`} title={t.nosotros_titulo} subtitle={t.nosotros_intro} />
       </PageCover>
 
       <section className="container-nx grid items-start gap-10 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">

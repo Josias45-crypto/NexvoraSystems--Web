@@ -30,7 +30,7 @@ function Grupo({ titulo, subtitulo, items }) {
 }
 
 export default function Products() {
-  const { site, t, loading, error, portada } = useSite()
+  const { site, t, loading, error } = useSite()
   const { hash } = useLocation()
   // Ancla a una tarjeta (/productos#slug): desplazamiento suave y resalte breve.
   useEffect(() => {
@@ -61,8 +61,8 @@ export default function Products() {
   return (
     <>
       <Seo title={t.seo_titulo_productos || 'Productos'} description={t.seo_productos} />
-      <PageCover imagen={portada('portada_productos')}>
-          <SectionHeading as="h1" eyebrow="Productos" title={t.productos_titulo} subtitle={t.productos_subtitulo} />
+      <PageCover inicio="portada_productos">
+          <SectionHeading light as="h1" eyebrow="Productos" title={t.productos_titulo} subtitle={t.productos_subtitulo} />
           {entrada.length > 0 && (
             <ul className="mt-8 flex flex-wrap justify-center gap-3">
               {entrada.map((p) => (

@@ -3,6 +3,7 @@ import Reveal from '../components/Reveal.jsx'
 import SectionHeading from '../components/SectionHeading.jsx'
 import ServiceCard from '../components/ServiceCard.jsx'
 import CtaBanner from '../components/CtaBanner.jsx'
+import PageCover from '../components/PageCover.jsx'
 import { PageLoading, ErrorState } from '../components/States.jsx'
 import { useSite } from '../lib/site.jsx'
 
@@ -14,12 +15,9 @@ export default function Services() {
   return (
     <>
       <Seo title="Servicios" description={t.seo_servicios} />
-      <section className="relative overflow-hidden border-b border-line bg-mist">
-        <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden="true" />
-        <div className="container-nx relative py-16 sm:py-20">
-          <SectionHeading as="h1" eyebrow="Servicios" title={t.servicios_titulo} subtitle={t.servicios_subtitulo} />
-        </div>
-      </section>
+      <PageCover inicio="portada_articulo">
+        <SectionHeading light as="h1" eyebrow="Servicios" title={t.servicios_titulo} subtitle={t.servicios_subtitulo} />
+      </PageCover>
       {site.banner_servicios && (
         <div className="container-nx pt-10 sm:pt-14">
           <figure>

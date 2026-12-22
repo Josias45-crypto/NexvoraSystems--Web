@@ -13,7 +13,7 @@ import { useSite } from '../lib/site.jsx'
 const SIZE = 9
 
 export default function News() {
-  const { t, portada } = useSite()
+  const { t } = useSite()
   const [params] = useSearchParams()
   const page = Math.max(1, parseInt(params.get('pagina') || '1', 10) || 1)
   const { data, error, loading } = useApi(`/api/public/posts?page=${page}&size=${SIZE}`)
@@ -23,8 +23,8 @@ export default function News() {
   return (
     <>
       <Seo title={t.novedades_titulo || 'Novedades'} description={t.seo_novedades} />
-      <PageCover imagen={portada('portada_novedades')}>
-        <SectionHeading as="h1" title={t.novedades_titulo} subtitle={t.novedades_subtitulo} />
+      <PageCover inicio="portada_novedades">
+        <SectionHeading light as="h1" title={t.novedades_titulo} subtitle={t.novedades_subtitulo} />
       </PageCover>
 
       <section className="container-nx py-14 sm:py-20">

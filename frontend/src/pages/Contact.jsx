@@ -39,7 +39,7 @@ function Field({ id, label, error, children, hint }) {
 }
 
 export default function Contact() {
-  const { site, t, wa, loading, error, portada } = useSite()
+  const { site, t, wa, loading, error } = useSite()
   const [f, setF] = useState(VACIO)
   const [errores, setErrores] = useState({})
 
@@ -86,8 +86,8 @@ export default function Contact() {
   return (
     <>
       <Seo title="Contacto" description={t.seo_contacto} />
-      <PageCover imagen={portada('portada_contacto')}>
-        <SectionHeading as="h1" eyebrow="Contacto" title={t.contacto_titulo} subtitle={t.contacto_subtitulo} />
+      <PageCover inicio="portada_contacto">
+        <SectionHeading light as="h1" eyebrow="Contacto" title={t.contacto_titulo} subtitle={t.contacto_subtitulo} />
       </PageCover>
 
       <section className="container-nx grid gap-10 py-14 sm:py-20 lg:grid-cols-[1.25fr_0.75fr] lg:gap-14">

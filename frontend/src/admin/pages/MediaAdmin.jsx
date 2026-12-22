@@ -12,7 +12,7 @@ export async function subirImagen(file, uso) {
 }
 
 const PORTADAS = [
-  ['portada_inicio', 'Inicio', 'Fondo del banner principal'],
+  ['portada_inicio', 'Inicio', 'Banner principal; todas las portadas rotan en carrusel'],
   ['portada_nosotros', 'Nosotros', 'Franja del título'],
   ['portada_contacto', 'Contacto', 'Franja del título'],
   ['portada_novedades', 'Novedades', 'Franja del título de la lista'],

@@ -15,6 +15,11 @@ cd ../frontend && npm run dev                                # terminal 2 → ht
 **Catálogo:** 10 productos en la tabla `products` (Página Express S/500 … Tienda con pasarela S/3,500) y 6 servicios; se editan desde el panel. **Ranuras de imagen:** ver CLAUDE.md (portadas, `fondo_cta`, `problema_<slug>`).
 
 ## Hecho
+### Portadas azul marino con carrusel
+- `PageCover` reemplaza el hero del inicio y las franjas de título (Inicio, Servicios, detalles de servicio/producto/novedad, Productos, Nosotros, Contacto, Novedades) y la franja "Cómo trabajamos" (azul lisa, sin imágenes).
+- Carrusel solo CSS + efecto React: 5 s, carga diferida, pausa con pestaña oculta, sin animación con `prefers-reduced-motion`. Empieza: cada página por su ranura; Servicios por `portada_articulo`, BoticaSalud por `portada_contacto`.
+- Cabecera casi opaca (`bg-white/95`) también arriba del todo.
+
 ### Portadas restantes y ajustes de degradado
 - Sembradas `portada-inicio`, `portada-servicio`, `portada-articulo` y `fondo-cta` (WebP ≤2100 px): ya no queda ninguna ranura de portada vacía. Degradado del hero: vertical más opaco en móvil (el texto de la imagen no se cuela) y horizontal en escritorio (izquierda para el texto, escena a la derecha); `PageCover` algo más opaco; fondo del CTA con `bg-navy/88`.
 - `.env.example` completo (incl. `UPLOAD_DIR` y variables del build del frontend); `.gitignore` excluye `.env`, bases de datos, copias, `uploads/`, `imagenes-nuevas/` y `dist-build/`.

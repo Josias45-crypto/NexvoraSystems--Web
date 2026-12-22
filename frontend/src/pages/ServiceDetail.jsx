@@ -72,7 +72,7 @@ export function ExtrasList({ extras, nota }) {
 
 export default function ServiceDetail() {
   const { slug } = useParams()
-  const { t, wa, site, portada } = useSite()
+  const { t, wa, site } = useSite()
   const { data: s, error, loading } = useApi(`/api/public/services/${slug}`)
 
   if (slug === 'boticasalud') return <Navigate to="/productos/boticasalud" replace />
@@ -87,8 +87,8 @@ export default function ServiceDetail() {
   return (
     <>
       <Seo title={s.nombre} description={`${s.descripcion} Desde ${soles(s.precio_unico)}.`} jsonLd={servicioLd(s, site)} />
-      <PageCover imagen={portada('portada_servicio')} innerClassName="py-12 sm:py-16">
-          <Link to="/servicios" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-brand">
+      <PageCover inicio="portada_servicio" lado="izquierda" innerClassName="py-12 sm:py-16">
+          <Link to="/servicios" className="inline-flex items-center gap-1.5 text-sm font-medium text-white/75 hover:text-white">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Todos los servicios
           </Link>
           <Reveal className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -96,8 +96,8 @@ export default function ServiceDetail() {
               <Icon className="h-7 w-7" aria-hidden="true" />
             </span>
             <div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-navy text-balance sm:text-4xl">{s.nombre}</h1>
-              {s.descripcion && <p className="mt-2 max-w-2xl text-lg text-muted">{s.descripcion}</p>}
+              <h1 className="text-3xl font-extrabold tracking-tight text-white text-balance sm:text-4xl">{s.nombre}</h1>
+              {s.descripcion && <p className="mt-2 max-w-2xl text-lg text-white/80">{s.descripcion}</p>}
             </div>
           </Reveal>
       </PageCover>

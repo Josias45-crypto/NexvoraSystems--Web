@@ -3,6 +3,7 @@ import Seo from '../components/Seo.jsx'
 import Reveal from '../components/Reveal.jsx'
 import SectionHeading from '../components/SectionHeading.jsx'
 import CtaBanner from '../components/CtaBanner.jsx'
+import PageCover from '../components/PageCover.jsx'
 import WhatsAppIcon from '../components/WhatsAppIcon.jsx'
 import { PageLoading, ErrorState } from '../components/States.jsx'
 import { BENEFIT_ICONS, pick } from '../components/icons.js'
@@ -31,12 +32,7 @@ export default function BoticaSalud() {
     <>
       <Seo title={t.seo_titulo_boticasalud || "BoticaSalud"} description={t.seo_boticasalud} image={principal} />
 
-      <section className="relative overflow-hidden bg-navy text-white">
-        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <div className="absolute -left-32 top-0 h-96 w-96 rounded-full bg-brand/40 blur-3xl" />
-          <div className="absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-cyan/25 blur-3xl" />
-        </div>
-        <div className="container-nx relative grid items-center gap-12 py-16 sm:py-20 lg:grid-cols-2">
+      <PageCover inicio="portada_contacto" lado="izquierda" innerClassName="grid items-center gap-12 py-16 sm:py-20 lg:grid-cols-2">
           <Reveal>
             {t.boticasalud_etiqueta && (
               <span className="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-cyan">
@@ -75,8 +71,7 @@ export default function BoticaSalud() {
               <p className="mt-2 text-center text-xs text-white/60">Ejemplo ilustrativo</p>
             </Reveal>
           )}
-        </div>
-      </section>
+      </PageCover>
 
       {beneficios.length > 0 && (
         <section className="py-16 sm:py-24">

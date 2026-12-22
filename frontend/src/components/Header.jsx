@@ -44,7 +44,7 @@ export default function Header() {
   return (
     <header
       className={`sticky top-0 z-40 border-b transition duration-300 ${
-        scrolled || open ? 'border-line bg-white/90 backdrop-blur-lg' : 'border-transparent bg-white/60 backdrop-blur'
+        scrolled || open ? 'border-line bg-white/90 backdrop-blur-lg' : 'border-transparent bg-white/95 backdrop-blur'
       }`}
     >
       <div className="container-nx flex h-16 items-center justify-between gap-4 lg:h-[72px]">

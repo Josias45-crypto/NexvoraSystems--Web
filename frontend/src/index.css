@@ -46,6 +46,9 @@
   .btn-light {
     @apply bg-white text-navy hover:bg-blue-50;
   }
+  .btn-outline-light {
+    @apply border border-white/35 bg-white/5 text-white hover:border-white/60 hover:bg-white/15;
+  }
   .card {
     @apply rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(11,27,63,0.04)];
   }
@@ -54,6 +57,9 @@
   }
   .eyebrow {
     @apply inline-flex items-center gap-2 rounded-full border border-brand/15 bg-blue-50/70 px-3 py-1 text-xs font-semibold tracking-wide text-brand;
+  }
+  .eyebrow-light {
+    @apply border-white/25 bg-white/10 text-cyan-200;
   }
   .text-gradient {
     @apply bg-gradient-to-r from-brand to-cyan bg-clip-text text-transparent;
@@ -88,6 +94,18 @@ article[id] {
     linear-gradient(to bottom, rgba(11, 27, 63, 0.05) 1px, transparent 1px);
   background-size: 44px 44px;
   mask-image: radial-gradient(ellipse at top, black 30%, transparent 75%);
+}
+
+/* Cuadrícula sobre fondo azul marino (portadas) */
+.bg-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at top, black 30%, transparent 80%);
+}
+.sobre-azul :focus-visible {
+  outline-color: var(--color-cyan);
 }
 
 /* Animación al hacer scroll (ver components/Reveal.jsx) */

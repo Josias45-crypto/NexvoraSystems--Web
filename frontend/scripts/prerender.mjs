@@ -99,7 +99,8 @@ const escapaJson = (o) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/>/
 
 const generadas = []
 try {
-  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-PE', timezoneId: 'America/Lima' })
+  // reducedMotion: el HTML estático sale solo con la primera imagen de cada portada (sin carrusel a medias).
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 900 }, locale: 'es-PE', timezoneId: 'America/Lima', reducedMotion: 'reduce' })
   for (const { ruta, lastmod } of rutas) {
     const page = await ctx.newPage()
     const datos = {}

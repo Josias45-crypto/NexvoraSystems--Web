@@ -8,6 +8,7 @@ import ServiceCard from '../components/ServiceCard.jsx'
 import PostCard from '../components/PostCard.jsx'
 import ProcessSteps from '../components/ProcessSteps.jsx'
 import CtaBanner from '../components/CtaBanner.jsx'
+import PageCover from '../components/PageCover.jsx'
 import WhatsAppIcon from '../components/WhatsAppIcon.jsx'
 import { Skeleton, ErrorState } from '../components/States.jsx'
 import { PROBLEM_ICONS, pick } from '../components/icons.js'
@@ -56,65 +57,47 @@ function HeroChat({ texto, marca }) {
 }
 
 function Hero() {
-  const { t, wa, marca, loading, portada } = useSite()
+  const { t, wa, marca, loading } = useSite()
   const href = wa()
-  const fondo = portada('portada_inicio')
   const puntos = lista(t.hero_puntos).map((p) => p[0])
   return (
-    <section className="relative isolate overflow-hidden">
-      {fondo && (
-        <>
-          <img
-            src={fondo}
-            alt=""
-            aria-hidden="true"
-            width="2100"
-            height="1200"
-            decoding="async"
-            fetchPriority="high"
-            className="absolute inset-0 -z-10 h-full w-full object-cover object-[70%_center] lg:object-right"
-          />
-          <div
-            className="absolute inset-0 -z-10 bg-gradient-to-b from-white/95 via-white/92 to-white lg:bg-gradient-to-r lg:from-white/95 lg:via-white/80 lg:to-white/35"
-            aria-hidden="true"
-          />
-        </>
-      )}
-      <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden="true" />
-      <div className="pointer-events-none absolute -top-40 right-0 h-[28rem] w-[28rem] rounded-full bg-cyan/15 blur-3xl" aria-hidden="true" />
-      <div className="container-nx relative grid items-center gap-14 pb-16 pt-12 sm:pt-20 lg:grid-cols-[1.1fr_0.9fr] lg:pb-24">
+    <PageCover
+      inicio="portada_inicio"
+      lado="izquierda"
+      innerClassName="grid items-center gap-14 pb-16 pt-12 sm:pt-20 lg:grid-cols-[1.1fr_0.9fr] lg:pb-24"
+    >
         <div>
           {loading ? (
             <>
-              <Skeleton className="h-7 w-64" />
-              <Skeleton className="mt-6 h-14 w-full" />
-              <Skeleton className="mt-3 h-14 w-4/5" />
-              <Skeleton className="mt-6 h-20 w-full" />
+              <Skeleton className="h-7 w-64 opacity-10" />
+              <Skeleton className="mt-6 h-14 w-full opacity-10" />
+              <Skeleton className="mt-3 h-14 w-4/5 opacity-10" />
+              <Skeleton className="mt-6 h-20 w-full opacity-10" />
             </>
           ) : (
             <Reveal>
-              {t.hero_etiqueta && <span className="eyebrow">{t.hero_etiqueta}</span>}
-              <h1 className="mt-5 text-[2.35rem] font-extrabold leading-[1.1] tracking-tight text-navy text-balance sm:text-5xl lg:text-[3.4rem]">
+              {t.hero_etiqueta && <span className="eyebrow eyebrow-light">{t.hero_etiqueta}</span>}
+              <h1 className="mt-5 text-[2.35rem] font-extrabold leading-[1.1] tracking-tight text-white text-balance sm:text-5xl lg:text-[3.4rem]">
                 {t.hero_titulo}
               </h1>
               {t.hero_subtitulo && (
-                <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted text-pretty">{t.hero_subtitulo}</p>
+                <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/80 text-pretty">{t.hero_subtitulo}</p>
               )}
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 {href && (
-                  <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn-primary px-6">
-                    <WhatsAppIcon className="h-5 w-5" />
+                  <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn-light px-6">
+                    <WhatsAppIcon className="h-5 w-5 text-[#1fae53]" />
                     {t.hero_cta}
                   </a>
                 )}
                 {t.hero_cta_secundario && (
-                  <Link to="/servicios" className="btn btn-secondary px-6">
+                  <Link to="/servicios" className="btn btn-outline-light px-6">
                     {t.hero_cta_secundario} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 )}
               </div>
               {puntos.length > 0 && (
-                <ul className="mt-8 flex flex-col gap-2.5 text-[15px] text-navy/80 sm:flex-row sm:flex-wrap sm:gap-x-6">
+                <ul className="mt-8 flex flex-col gap-2.5 text-[15px] text-white/85 sm:flex-row sm:flex-wrap sm:gap-x-6">
                   {puntos.map((p) => (
                     <li key={p} className="flex items-center gap-2">
                       <CheckCircle2 className="h-5 w-5 shrink-0 text-cyan" aria-hidden="true" />
@@ -127,8 +110,7 @@ function Hero() {
           )}
         </div>
         <HeroChat texto={t.hero_chat} marca={marca} />
-      </div>
-    </section>
+    </PageCover>
   )
 }
 
@@ -245,12 +227,10 @@ function Process() {
   const { t } = useSite()
   if (!t.proceso_pasos) return null
   return (
-    <section className="bg-mist py-16 sm:py-24">
-      <div className="container-nx">
-        <SectionHeading title={t.proceso_titulo} subtitle={t.proceso_subtitulo} />
-        <ProcessSteps texto={t.proceso_pasos} />
-      </div>
-    </section>
+    <PageCover innerClassName="py-16 sm:py-24">
+      <SectionHeading light title={t.proceso_titulo} subtitle={t.proceso_subtitulo} />
+      <ProcessSteps texto={t.proceso_pasos} />
+    </PageCover>
   )
 }
 
