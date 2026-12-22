@@ -330,6 +330,43 @@ def test_prompt_incluye_regla_de_seguridad_y_precios_nuevos(client):
 
 
 def test_sin_redis_usa_memoria(client):
-    from app.cache import cache_get, get_redis
+    from app.cache import get_redis
 
-    assert get_redis() is None and cache_get("x") is None
+    assert get_redis() is None
+
+
+def test_prompt_refleja_cambios_del_panel(admin):
+    """Cambiar precio u horario en la BD (o por el panel) llega al bot sin copiar nada a mano."""
+    from datetime import time
+
+    client, h = admin
+    with SessionLocal() as db:
+        producto = db.scalars(select(m.Product).where(m.Product.slug == "pagina-express")).one()
+        dia = db.scalars(select(m.Availability).where(m.Availability.dia_semana == 0)).one()
+        horario = db.scalars(select(m.Setting).where(m.Setting.clave == "horario_atencion")).one()
+        antes = producto.precio_desde, dia.hora_fin, horario.valor
+        assert "desde S/987" not in construir_system_prompt(db)
+
+        producto.precio_desde, dia.hora_fin, horario.valor = 987, time(17, 45), "Solo mañanas de prueba"
+        db.commit()
+        try:
+            prompt = construir_system_prompt(db)
+            assert "Página Express (desde S/987)" in prompt
+            assert "Lunes: 08:00 a 17:45" in prompt and "Solo mañanas de prueba" in prompt
+
+            r = client.patch(f"/api/admin/products/{producto.id}", json={"precio_desde": 654}, headers=h)
+            assert r.status_code == 200
+            db.expire_all()
+            assert "Página Express (desde S/654)" in construir_system_prompt(db)
+        finally:
+            producto.precio_desde, dia.hora_fin, horario.valor = antes
+            db.commit()
+
+
+def test_migracion_0010_solo_cambia_textos_originales():
+    import importlib
+
+    mig = importlib.import_module("migrations.versions.0010_incluye_y_bot")
+    _, _, original, _ = mig.PRODUCTOS[0]
+    assert mig._es_original(original.replace("\n", "\r\n") + "\n", original)
+    assert not mig._es_original(original + "\nAlgo agregado en el panel", original)

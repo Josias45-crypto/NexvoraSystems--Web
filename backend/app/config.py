@@ -53,9 +53,8 @@ class Settings(BaseSettings):
     # Antiabuso: conversaciones nuevas (bienvenidas) por IP en la ventana.
     CHAT_CONV_MAX: int = 3
     CHAT_CONV_VENTANA_MIN: int = 10
-    # Redis opcional (rate limit + caché del prompt). Vacío = todo en memoria, como antes.
+    # Redis opcional (rate limit). Vacío = todo en memoria, como antes.
     REDIS_URL: str = ""
-    PROMPT_CACHE_SEG: int = 120
 
     # Sitio web (fase 6): el backend sirve frontend/dist y puede reconstruirlo (botón del panel).
     FRONTEND_DIR: Path = ROOT_DIR / "frontend"

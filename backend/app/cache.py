@@ -36,24 +36,3 @@ def marcar_caido(e: Exception) -> None:
     global _caida_hasta
     _caida_hasta = time.monotonic() + 30
     log.error("Redis no disponible, uso memoria: %s", type(e).__name__)
-
-
-def cache_get(clave: str) -> str | None:
-    r = get_redis()
-    if r is None:
-        return None
-    try:
-        return r.get(f"nexvora:{clave}")
-    except Exception as e:  # noqa: BLE001
-        marcar_caido(e)
-        return None
-
-
-def cache_set(clave: str, valor: str, segundos: int) -> None:
-    r = get_redis()
-    if r is None:
-        return
-    try:
-        r.set(f"nexvora:{clave}", valor, ex=segundos)
-    except Exception as e:  # noqa: BLE001
-        marcar_caido(e)

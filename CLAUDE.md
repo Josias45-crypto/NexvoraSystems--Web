@@ -18,7 +18,7 @@ backend/
   app/routers/  public.py (health, sitio público, cotización, login), admin.py (CRUD protegido), crud.py (fábrica CRUD)
   seed.py       conocimiento inicial (idempotente; --force sobrescribe)
   app/          + security.py (rate limit, CSRF, cabeceras), audit.py (auditoría)
-  migrations/   Alembic, 0001→0009 (se aplican solo al arrancar; `alembic revision --autogenerate -m "..."`; la siguiente es 0010)
+  migrations/   Alembic, 0001→0010 (se aplican solo al arrancar; `alembic revision --autogenerate -m "..."`; la siguiente es 0011)
   seed_media/   imágenes WebP del seed (productos, servicios, banner, portadas, problemas, novedades); se siembran una sola vez
   tests/        pytest (fórmula de cotización + seguridad)
   data/         SQLite (ignorado en git)
@@ -36,6 +36,7 @@ legacy/         web estática antigua (no borrar imágenes: se reutilizan)
 - **No correr tests e2e salvo que se pida.** Los tests unitarios (pytest) sí.
 - Textos visibles al usuario en español peruano.
 - Precios en soles, enteros. La fórmula de cotización vive solo en `backend/app/quote.py`.
+- El bot lee precios, horario, contacto y textos en vivo de sus tablas (`app/chat.py`); las entradas del panel Bot son solo para lo que no esté en otra tabla.
 - El contenido del negocio (servicios, precios, textos, reglas del bot) se edita desde la BD/panel; el seed solo carga los valores iniciales.
 
 ## Comandos (desde `backend/`)

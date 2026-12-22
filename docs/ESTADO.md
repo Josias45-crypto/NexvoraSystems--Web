@@ -1,12 +1,12 @@
 # Estado del proyecto
 
-**Fase actual:** 7 completada + ajustes posteriores (logo, cobertura, portadas e imágenes); migraciones hasta la **0009**. Siguiente: desplegar en el servidor (ver README) y revisar en el panel precios/contenido.
+**Fase actual:** 7 completada + ajustes posteriores (logo, cobertura, portadas e imágenes); migraciones hasta la **0010**. Siguiente: desplegar en el servidor (ver README) y revisar en el panel precios/contenido.
 Última actualización: 2026-12-22.
 
 ## Cómo levantar
 **Local** (BD vieja: primero `cp backend/data/nexvora.db backend/data/nexvora.db.bak-$(date +%F)`):
 ```bash
-cd backend && source .venv/bin/activate && python seed.py   # migraciones 0001→0009 + seed
+cd backend && source .venv/bin/activate && python seed.py   # migraciones 0001→0010 + seed
 uvicorn app.main:app --reload --port 8000                    # terminal 1
 cd ../frontend && npm run dev                                # terminal 2 → http://localhost:5173 (panel en /admin)
 ```
@@ -15,6 +15,13 @@ cd ../frontend && npm run dev                                # terminal 2 → ht
 **Catálogo:** 10 productos en la tabla `products` (Página Express S/500 … Tienda con pasarela S/3,500) y 6 servicios; se editan desde el panel. **Ranuras de imagen:** ver CLAUDE.md (portadas, `fondo_cta`, `problema_<slug>`).
 
 ## Hecho
+### Bot en vivo y "qué incluye" (migración 0010)
+- El prompt se arma en cada mensaje, sin caché (se quitó `PROMPT_CACHE_SEG`): productos, servicios, extras, complejidad, settings, textos de Nosotros/proceso/complementos, disponibilidad semanal y promo.
+- Se desactivaron las entradas del bot que duplicaban esos datos (solo si seguían originales).
+- "Incluye" y beneficios reescritos; la 0010 solo cambia textos que sigan siendo los del seed.
+- Manual: cifras escritas dentro de textos libres (`nota_precio`, nota de productos, "desde S/500" en textos web/SEO, horario en textos de contacto/CTA/SEO).
+- Por confirmar: formulario de contacto en webs, Landing S/950 vs Express S/500, capacitación (extra S/150) frente a "Entrega y capacitación" del proceso.
+
 ### Portadas azul marino con carrusel
 - `PageCover` reemplaza el hero del inicio y las franjas de título (Inicio, Servicios, detalles de servicio/producto/novedad, Productos, Nosotros, Contacto, Novedades) y la franja "Cómo trabajamos" (azul lisa, sin imágenes).
 - Carrusel solo CSS + efecto React: 5 s, carga diferida, pausa con pestaña oculta, sin animación con `prefers-reduced-motion`. Empieza: cada página por su ranura; Servicios por `portada_articulo`, BoticaSalud por `portada_contacto`.

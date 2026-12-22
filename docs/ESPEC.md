@@ -155,7 +155,7 @@ El precio final y el comprobante se confirman en la reunión.
 ## Antiabuso del chat (fase 4.5)
 - Mensaje máx. 400 caracteres (esquema y `maxLength` del input). Por sesión: 20 mensajes/10 min y 40 por conversación; por IP: 3 conversaciones nuevas (`/api/chat/welcome`) cada 10 min.
 - `app/chat_filter.py` rechaza antes de OpenRouter: manipulación del bot, código/marcado/SQL e inputs repetitivos o sin sentido. Respuesta fija "Cuéntame en pocas palabras qué necesitas para tu negocio 🙂"; el intento se registra en el log (solo los primeros 80 caracteres).
-- Redis opcional (`REDIS_URL`): rate limit público compartido y caché de 2 min del prompt. Sin `REDIS_URL` todo es en memoria.
+- Redis opcional (`REDIS_URL`): rate limit público compartido (el prompt del bot no se cachea). Sin `REDIS_URL` todo es en memoria.
 
 ## Docker y despliegue (fase 6)
 - **Una imagen** (`Dockerfile`): API FastAPI + sitio (Vite + pre-renderizado) + Node y Chromium en runtime para reconstruir. El backend sirve `/api/*`, `/uploads/*` y el sitio desde `frontend/dist` (`archivo → carpeta/index.html → 200.html`).
