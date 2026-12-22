@@ -19,7 +19,7 @@ export default function PageCover({ imagen, children, className = '', innerClass
             className="absolute inset-0 -z-10 h-full w-full object-cover object-center"
           />
           <div
-            className="absolute inset-0 -z-10 bg-gradient-to-b from-mist/95 via-mist/85 to-mist/95 sm:from-mist/90 sm:via-mist/75 sm:to-mist/95"
+            className="absolute inset-0 -z-10 bg-gradient-to-b from-mist/95 via-mist/88 to-mist/95 sm:from-mist/92 sm:via-mist/82 sm:to-mist/95"
             aria-hidden="true"
           />
         </>

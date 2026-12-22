@@ -248,7 +248,8 @@ PLAZOS = {
 }
 
 # Portadas (uso portada_<página>) y tarjetas de problemas (uso problema_<slug>) sembradas desde seed_media/.
-SEED_PORTADAS = ["portada_nosotros", "portada_contacto", "portada_novedades", "portada_productos"]
+SEED_PORTADAS = ["portada_nosotros", "portada_contacto", "portada_novedades", "portada_productos",
+                  "portada_inicio", "portada_servicio", "portada_articulo", "fondo_cta"]
 SEED_PROBLEMAS = ["mensajes-sin-responder", "siempre-las-mismas-preguntas", "citas-y-pedidos-en-el-cuaderno",
                   "caja-y-stock-a-ojo", "tareas-repetitivas", "nadie-te-encuentra-en-internet"]
 

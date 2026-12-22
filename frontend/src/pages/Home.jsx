@@ -72,10 +72,10 @@ function Hero() {
             height="1200"
             decoding="async"
             fetchPriority="high"
-            className="absolute inset-0 -z-10 h-full w-full object-cover object-center"
+            className="absolute inset-0 -z-10 h-full w-full object-cover object-[70%_center] lg:object-right"
           />
           <div
-            className="absolute inset-0 -z-10 bg-gradient-to-b from-white/95 via-white/85 to-white sm:via-white/80"
+            className="absolute inset-0 -z-10 bg-gradient-to-b from-white/95 via-white/92 to-white lg:bg-gradient-to-r lg:from-white/95 lg:via-white/80 lg:to-white/35"
             aria-hidden="true"
           />
         </>

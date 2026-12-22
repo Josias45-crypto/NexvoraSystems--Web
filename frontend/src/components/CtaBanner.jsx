@@ -15,7 +15,7 @@ export default function CtaBanner({ title, subtitle, mensaje }) {
           {fondo && (
             <>
               <img src={fondo} alt="" aria-hidden="true" width="2100" height="900" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-navy/85" />
+              <div className="absolute inset-0 bg-navy/88" />
             </>
           )}
           <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand/40 blur-3xl" />

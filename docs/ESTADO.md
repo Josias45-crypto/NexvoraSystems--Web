@@ -1,16 +1,31 @@
 # Estado del proyecto
 
-**Fase actual:** 7 completada (catálogo de productos y textos de venta) → siguiente: desplegar en el servidor (ver README) y revisar en el panel precios/contenido de productos.
+**Fase actual:** 7 completada + ajustes posteriores (logo, cobertura, portadas e imágenes); migraciones hasta la **0009**. Siguiente: desplegar en el servidor (ver README) y revisar en el panel precios/contenido.
 Última actualización: 2026-12-22.
 
+## Cómo levantar
+**Local** (BD vieja: primero `cp backend/data/nexvora.db backend/data/nexvora.db.bak-$(date +%F)`):
+```bash
+cd backend && source .venv/bin/activate && python seed.py   # migraciones 0001→0009 + seed
+uvicorn app.main:app --reload --port 8000                    # terminal 1
+cd ../frontend && npm run dev                                # terminal 2 → http://localhost:5173 (panel en /admin)
+```
+**Servidor:** `git pull && docker compose up -d --build`, luego Ajustes → "Sitio web" → reconstruir. `.env` del servidor con `ADMIN_PASSWORD='<hash bcrypt>'` entre comillas simples (ver `backend/.env.example`).
+
+**Catálogo:** 10 productos en la tabla `products` (Página Express S/500 … Tienda con pasarela S/3,500) y 6 servicios; se editan desde el panel. **Ranuras de imagen:** ver CLAUDE.md (portadas, `fondo_cta`, `problema_<slug>`).
+
 ## Hecho
+### Portadas restantes y ajustes de degradado
+- Sembradas `portada-inicio`, `portada-servicio`, `portada-articulo` y `fondo-cta` (WebP ≤2100 px): ya no queda ninguna ranura de portada vacía. Degradado del hero: vertical más opaco en móvil (el texto de la imagen no se cuela) y horizontal en escritorio (izquierda para el texto, escena a la derecha); `PageCover` algo más opaco; fondo del CTA con `bg-navy/88`.
+- `.env.example` completo (incl. `UPLOAD_DIR` y variables del build del frontend); `.gitignore` excluye `.env`, bases de datos, copias, `uploads/`, `imagenes-nuevas/` y `dist-build/`.
+
 ### Logo, cobertura y portadas (post fase 7)
 - Logo nuevo (`imagenes-nuevas/nexvora_icono.webp`, solo raster): `frontend/public/` → `favicon.ico` (16/32/48), `favicon-48x48.png`, `favicon-96x96.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` (180, fondo #0B1B3F), `logo.webp` (transparente, 512), `og-image.png` (logo sobre azul marino) y `site.webmanifest`. Etiquetas en `frontend/index.html` (base de todas las páginas, también las pre-renderizadas). Se quitaron `favicon.png`, `logo-96.png`, `logo-512.png`. Logo usado en cabecera/pie (`Logo.jsx`), botón y cabecera del chat, login y barra del panel, JSON-LD (`icon-512.png`).
 - Migración **0009** (la 0008 ya existía): barrido de "presencial/online/remoto" → "desde Huánuco llegamos a todo el Perú" en settings, conocimiento del bot, servicios, productos y novedades (conserva el resto del texto aunque se haya editado); pisa `texto_seo_inicio` (149 car.); agrega el enlace (4.ª columna) a `texto_problemas`. Seed y `index.html` alineados.
 - Portadas: `PageCover` (imagen suave + degradado; sin imagen se ve como antes) en Nosotros, Contacto, Novedades, Productos, detalle de servicio y de novedad; hero de Inicio y fondo del CTA final. Usos en panel Imágenes (sección "Portadas y fondos"): `portada_inicio|nosotros|contacto|novedades|productos|servicio|articulo`, `fondo_cta`. `/api/public/site` expone `portadas` y `problemas_imagenes`.
 - "¿Te suena familiar?": cada tarjeta lleva imagen (uso `problema_<slug del título>`, sin pie) y es un enlace (4.ª columna del texto, editable en Textos; solo rutas internas). `/productos#slug` desplaza suave y resalta la tarjeta.
 - Novedades: la imagen de portada (editable al crear/editar) ya salía en lista, detalle y `og:image`.
-- Imágenes sembradas desde `backend/seed_media/` (WebP; portadas ≤2100 px, resto ≤1600): `portada-{nosotros,contacto,novedades,productos}.webp` (uso `portada_*`), `problema-<slug>.webp` (6 tarjetas) y `novedad-<slug>.webp` (portada de los 2 artículos). Una sola vez por ranura (marca `seed_media_<uso>`); no pisa lo del panel, ni vuelve si se borra. Ranuras aún vacías: `portada_inicio`, `portada_servicio`, `portada_articulo`, `fondo_cta`.
+- Imágenes sembradas desde `backend/seed_media/` (WebP; portadas ≤2100 px, resto ≤1600): `portada-{nosotros,contacto,novedades,productos}.webp` (uso `portada_*`), `problema-<slug>.webp` (6 tarjetas) y `novedad-<slug>.webp` (portada de los 2 artículos). Una sola vez por ranura (marca `seed_media_<uso>`); no pisa lo del panel, ni vuelve si se borra. Las 4 ranuras restantes (`portada_inicio|servicio|articulo`, `fondo_cta`) se sembraron después.
 - pytest: 192 OK. `npm run build:spa` OK. `npm audit`: 0.
 
 ### Imágenes de servicios y banner (post fase 7)

@@ -22,3 +22,21 @@ dist/
 
 # Imágenes originales sin procesar
 imagenes-nuevas/
+
+# Bases de datos y copias de seguridad (nunca al repo)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.bak
+*.bak-*
+*.backup
+*.sql
+backups/
+backup/
+backend/data/*.bak*
+
+# Build del botón "reconstruir"
+frontend/dist-build/

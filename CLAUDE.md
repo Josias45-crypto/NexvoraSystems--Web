@@ -18,10 +18,13 @@ backend/
   app/routers/  public.py (health, sitio público, cotización, login), admin.py (CRUD protegido), crud.py (fábrica CRUD)
   seed.py       conocimiento inicial (idempotente; --force sobrescribe)
   app/          + security.py (rate limit, CSRF, cabeceras), audit.py (auditoría)
-  migrations/   Alembic (se aplican solo al arrancar; `alembic revision --autogenerate -m "..."`)
+  migrations/   Alembic, 0001→0009 (se aplican solo al arrancar; `alembic revision --autogenerate -m "..."`; la siguiente es 0010)
+  seed_media/   imágenes WebP del seed (productos, servicios, banner, portadas, problemas, novedades); se siembran una sola vez
   tests/        pytest (fórmula de cotización + seguridad)
   data/         SQLite (ignorado en git)
   uploads/      imágenes subidas (ignorado en git)
+Dockerfile, docker-compose.yml, docker/entrypoint.sh   despliegue (fase 6)
+imagenes-nuevas/  originales sin procesar (ignorado en git; se procesan a backend/seed_media/)
 frontend/       React + Vite + Tailwind (src/pages, src/components, src/lib, src/admin = panel /admin con lazy)
 docs/           ESPEC.md, ESTADO.md
 legacy/         web estática antigua (no borrar imágenes: se reutilizan)
@@ -45,7 +48,18 @@ uvicorn app.main:app --reload --port 8000   # docs en http://localhost:8000/docs
 pytest
 ```
 
+Servidor (desde la raíz del repo; ver README): `git pull && docker compose up -d --build` (el entrypoint corre migraciones + seed) y luego, en el panel → Ajustes → "Sitio web", **reconstruir** para regenerar el pre-renderizado. `ADMIN_PASSWORD` con hash bcrypt entre **comillas simples** en `.env` (lleva `$`).
+
+## Imágenes: ranuras (panel Imágenes, campo "uso")
+Gana la más reciente de cada uso. Sembradas una sola vez (marca `seed_media_<uso>`), sin pisar lo del panel.
+- Portadas: `portada_inicio|nosotros|contacto|novedades|productos|servicio|articulo`, `fondo_cta` (componente `PageCover`; sin imagen se ve como antes).
+- `problema_<slug del título>` (6 tarjetas de "¿Te suena familiar?"), `producto_<slug>`, `servicio_<slug>`, `banner_servicios`, `foto_perfil`.
+- Portada de cada novedad: se elige al crear/editar el artículo.
+- Procesar imágenes nuevas: WebP (portadas ≤2100 px, resto ≤1600) en `backend/seed_media/` y registrar el uso en `seed.py`.
+
 En producción: `ENV=production`, `ADMIN_PASSWORD` = hash bcrypt, `JWT_SECRET` fuerte (ver `.env.example`).
+
+BD local desactualizada: `cp data/nexvora.db data/nexvora.db.bak-$(date +%F)` y luego `python seed.py` (aplica migraciones pendientes y siembra sin pisar datos).
 
 Frontend (desde `frontend/`, con el backend corriendo en :8000):
 ```bash
